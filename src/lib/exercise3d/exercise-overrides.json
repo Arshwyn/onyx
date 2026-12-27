@@ -1,0 +1,21 @@
+{
+  "synonyms": {
+    "bench press": "barbell-bench-press",
+    "squat": "barbell-squat",
+    "back squat": "barbell-squat",
+    "deadlift": "barbell-deadlift",
+    "overhead press": "barbell-overhead-press",
+    "lat pull down": "lat-pulldown",
+    "romanian deadlift": "barbell-romanian-deadlift",
+    "hip thrust": "barbell-hip-thrust",
+    "leg press": "machine-leg-press",
+    "leg extension": "machine-leg-extension",
+    "lateral raise": "dumbbell-lateral-raise",
+    "push up": "push-up",
+    "push ups": "push-up",
+    "pushup": "push-up",
+    "dips": "parallel-bar-dips",
+    "dip": "parallel-bar-dips"
+  },
+  "redirects": {}
+}
