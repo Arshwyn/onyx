@@ -11,7 +11,7 @@ Onyx is a self-hosted workout tracker: log lifts and cardio against routines, tr
 - **History & trends** — browse past logs and visualize progress
 - **Per-user settings** — weight/measurement/distance units, timer increments, and toggles for the rest timer, confetti celebration, and body-weight/measurement visibility, synced via Supabase and cached locally
 - **Auth** — email-based sign-in via Supabase Auth; all data is scoped per-user via Row Level Security policies on the Supabase project
-- **3D form** — a "Show form" button on the Log screen and on each exercise card of the Today screen (shown only for the five lifts below) (bench press, squat, deadlift, overhead press, lat pulldown) opens a 3D demo with a male/female model (choice kept on the device), 0.25x/0.5x/1x speed, frame stepping and scrubbing, and a correct-form versus common-mistake comparison. Viewed clips work offline after the first view
+- **3D form** — a "Show form" button on the Log screen and on each exercise card of the Today screen (shown for every exercise with clips: the five baked-in lifts (bench press, squat, deadlift, overhead press, lat pulldown) always, and the full 680-exercise set once the data volume is filled, see "Exercise 3D data hosting") opens a 3D demo with a male/female model (choice kept on the device), 0.25x/0.5x/1x speed, frame stepping and scrubbing, and a correct-form versus common-mistake comparison. Viewed clips work offline after the first view
 - **Installable** — Add to Home Screen (iOS/Android) or desktop install gives Onyx its own icon and a standalone window with no browser chrome; the app shell loads even with no connection, and writes made while offline (e.g. logging a set with no signal) are queued in IndexedDB and synced automatically once you're back online. The Today and Log screens also work offline off a local cache (exercises, routines, today's logs/PRs/last sets) — everywhere else still needs a live connection for reads
 
 ## Tech stack
@@ -207,13 +207,68 @@ When the app needs a new external origin, add it to `nginx-security-headers.conf
 
 ### Exercise 3D data hosting
 
-The 3D clips are static files under `public/exercise-3d/v1/` (about 10 MB for five lifts: clips, shared rigs, skins and equipment). They are copied into the image by the normal build and served by the existing nginx container from `/exercise-3d/` with a 30-day `Cache-Control`; the `v1` folder is versioned, so a changed dataset ships under a new folder name.
+Two sources serve the 3D clips; the app picks per exercise:
 
-- Loaded lazily: nothing is fetched until the form sheet is opened, and the player code (three.js) is a separate chunk. The Log and Today screens share one `ShowFormButton`; the Today screen keeps a single sheet for all its cards and the button does not trigger the card's own tap.
-- Cached only when viewed: the service worker does not precache this data or the player chunk. A `CacheFirst` runtime cache (`exercise-3d-v1`, at most 120 entries) stores the clips, rigs and equipment you actually open, so those work offline afterwards. The player chunk has its own small runtime cache. `/exercise-3d/` is excluded from the navigation fallback so a missing file is a real 404.
-- Why not the full set: the upstream library has 680 exercises and about 450 MB of data, which does not belong in this git repository or the image as-is. Widening beyond the subset needs a different delivery (separate data source at build time, volume, or per-clip fetch).
-- Regenerate or widen the subset from a local checkout of the library: `node tools/copy-exercise-subset.mjs /path/to/talktofit-3d-exercises v1 [library-id ...]` (default: the five bundled lifts). It resolves the rig, equipment and skin files from each clip header. Then update `BUNDLED_IDS`, the fallback name table in `src/lib/exercise3d/catalogMap.ts` and `catalogSubset.ts` to match.
-- Licences for the data are in `public/exercise-3d/v1/` and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Baked fallback** (`public/exercise-3d/v1/`, about 10 MB, in git and the image): five lifts (clips, shared rigs, skins, equipment). Always available, served from `/exercise-3d/v1/` with a 30-day `Cache-Control`.
+- **Hosted full set** (not in git, not in the image): about 300 MB, 680 exercises for both sexes, in a read-only named volume mounted at `/exercise-3d/v2/`. A one-off script fills it from the pinned library commit.
+
+On the Log and Today screens the app probes `/exercise-3d/v2/index.json`. If it exists, "Show form" appears for every exercise in it (names are resolved through the generated catalog, loaded only in that case) and the player reads from the folder the index names. If it is missing (volume not filled yet, or the request fails) the app behaves exactly as before: only the five baked lifts show the button, from `v1`. A lift missing from the hosted index also falls back to `v1`. The decision lives in one module, `src/lib/exercise3d/dataSource.ts`. Why client-side and not an nginx fallback: nginx cannot tell "volume empty" from "one clip missing" without a second probe per file, while one index probe decides for the whole session and is easy to test; a missing hosted file is a plain 404.
+
+Why a volume and not the image: the data changes only when the pinned library commit changes, a 300 MB layer would be rebuilt and re-pushed with every code change, and the build host would need the data and network access. The compose file mounts the volume `:ro` beside the baked set (mounting over `v1` would hide the fallback).
+
+#### First populate (before the image that serves it goes live)
+
+1. Check free disk on the app host: about 300 MB for the data, and roughly 600 MB to 1 GB at peak while a new version is staged next to the old one. The script refuses to start without enough space for the new version.
+2. The volume is named after the compose project plus `_exercise-data` (see `docker volume ls` once the stack has been created). Creating it ahead of time is fine: compose adopts an existing volume of that name and may warn that it was not created by Compose, which is harmless.
+3. Fill it with a throwaway container from any image with Node 22 or newer that is already on the host (the build stage's Node image works). The container needs outbound HTTPS to `codeload.github.com` and nothing else; no credentials are involved:
+
+   ```sh
+   docker run --rm \
+     -v <project>_exercise-data:/data \
+     -v /path/to/onyx/tools:/tools:ro \
+     <node-image>:<tag> \
+     node /tools/fetch-exercise-data.mjs --out /data
+   ```
+
+   The same script runs directly with `node tools/fetch-exercise-data.mjs --out /path/to/data-dir` on any machine with Node 22 or newer.
+4. Verify it (reads every file, so it takes a minute; add `--quick` to compare sizes only):
+
+   ```sh
+   docker run --rm -v <project>_exercise-data:/data:ro -v /path/to/onyx/tools:/tools:ro <node-image>:<tag> \
+     node /tools/fetch-exercise-data.mjs --out /data --check
+   ```
+
+5. Deploy the image, then confirm `/exercise-3d/v2/index.json` and one clip it names return 200 from the running container (for example with `curl -I` against the container's port).
+
+If the volume is empty when the new image goes live nothing breaks: the probe gets a 404 and the app uses the baked set.
+
+#### How the script keeps the volume safe
+
+- The pin is `tools/exercise-library.json` (repository and full commit sha). The script downloads that commit's archive over HTTPS and streams it: nothing is held whole in memory, and only `data/clips`, `equipment`, `rigs`, `skins` and the licence are extracted (about 2,980 files).
+- Every file is hashed (SHA-256) and compared to the committed `tools/exercise-data.manifest.json` (size and hash per file) as it streams past. A mismatch, a file not in the manifest, or a manifest file missing from the archive aborts the run.
+- Files go to a `.staging-<version>` folder inside the volume, are renamed to `<volume>/<first 12 characters of the commit>/` only after everything verified, and `index.json` is written last (through a temp file and rename). So a half-filled run never serves, and an earlier version stays active until the new one is complete. A failed run leaves no staged files behind; just re-run it. nginx never serves dot folders.
+- It is idempotent: if the folder for the pinned commit already verifies, it only rewrites `index.json`.
+- `--prune` deletes other version folders after a successful install. Without it old folders stay (for rollback); remove them when no longer needed.
+
+#### Update to a new library commit
+
+1. Change the pin in `tools/exercise-library.json`, rerun `node tools/generate-exercise-catalog.mjs /path/to/library-checkout` (see "Exercise catalog and name mapping") and update the commit in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+2. Rebuild the manifest: `node tools/fetch-exercise-data.mjs --write-manifest` (streams the pinned archive and hashes it, writes nothing but the manifest) and commit it. Review the diff: clip files that changed are expected, unrelated churn is not.
+3. Merge and build the new image, but run the fetch script with the new tools folder before deploying it. The new version lands in a new folder and `index.json` switches to it at the end; clients with the old index still find the old folder as long as it is kept, so prune only after a while.
+
+#### Rollback
+
+Folders are immutable, so rollback is switching the index back: check out the old pin and manifest (or the old release of `tools/`) and run the script again. It finds the old folder complete, verifies it and rewrites `index.json` to point at it. To stop using the hosted set entirely, delete `index.json` from the volume; the app then uses the baked five lifts.
+
+#### Serving and cache
+
+- nginx serves `/exercise-3d/v2/` with the security headers and `Cache-Control: public, max-age=31536000, immutable` (the folders are versioned by commit); `index.json` is `no-cache`; a missing file is a 404.
+- Loaded lazily: nothing is fetched until the form sheet opens, and the player code (three.js) is a separate chunk. The Log and Today screens share one `ShowFormButton`; the Today screen keeps one sheet for all its cards.
+- Cached only when viewed: the service worker never precaches clips or the player chunk. Viewed files go into a `CacheFirst` runtime cache (`exercise-3d-data`) capped at 400 entries (a viewed exercise is roughly 6 to 10 files) and 60 days, and dropped first if the browser runs short of storage (`purgeOnQuotaError`). The hosted `index.json` is served stale-while-revalidate (`exercise-3d-index`), so a new pin reaches a client on its second load. `/exercise-3d/` is excluded from the navigation fallback so a missing file is a real 404.
+- **Settings, Clear Cached Forms** deletes those caches (and the older `exercise-3d-v1` cache); forms viewed later are fetched again. The caps are a starting point: check them on a phone.
+- The male/female choice stays on the device (`onyx_form_sex`).
+- Regenerate or widen the baked subset from a local checkout of the library: `node tools/copy-exercise-subset.mjs /path/to/talktofit-3d-exercises v1 [library-id ...]` (default: the five baked lifts). Then update `BUNDLED_IDS`, the fallback name table in `src/lib/exercise3d/catalogMap.ts` and `catalogSubset.ts` to match.
+- Licences: `public/exercise-3d/v1/` for the baked set; the hosted folder carries `LICENSE-talktofit-3d-exercises.txt` and `equipment/gym3d-LICENSE.txt` (MIT, covering the library data and the gym3d machine and bench meshes). See also [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 #### Exercise catalog and name mapping
 
@@ -222,7 +277,7 @@ The library's `catalog.json` (680 exercises) is turned into a committed lookup t
 - **Generator**: `node tools/generate-exercise-catalog.mjs /path/to/talktofit-3d-exercises` writes `src/lib/exercise3d/catalog.generated.json` (id, name, derived muscle group and equipment, spelling aliases, muscles, mistakes; about 265 kB, 23 kB gzipped). Output is deterministic: sorted by id, no timestamps. `--sql <file>` also writes the seed `insert` statements for the master exercise list (not applied by anything yet). Local files only; Node 22 or newer.
 - **Pinned commit**: the checkout must be at the commit in `tools/exercise-library.json`, which is also recorded inside the generated file and must match the commit in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To move to a newer library commit, change the pin, rerun the generator, commit the result and update the notices. `--check` regenerates in memory and fails if the committed file is stale; run it after any pin change (the unit tests cannot, because they never use the real library).
 - **Overrides**: `src/lib/exercise3d/exercise-overrides.json` holds hand-written `synonyms` (normalised name to library id, e.g. "lat pull down") and `redirects` (a renamed or removed library id to its current id, so stored ids keep resolving). The generator refuses overrides that point at unknown ids.
-- **Lookup**: `getLibraryExerciseId(name)` resolves the five bundled lifts immediately. After `loadExerciseCatalog()` (a dynamic import, so the catalog is its own lazy chunk and not part of the main bundle) it resolves any library exercise by name, alias or synonym. `canShowForm` is unchanged: it is true only for exercises whose clips are bundled.
+- **Lookup**: `getLibraryExerciseId(name)` resolves the five bundled lifts immediately. After `loadExerciseCatalog()` (a dynamic import, so the catalog is its own lazy chunk and not part of the main bundle) it resolves any library exercise by name, alias or synonym. `canShowForm` is true for the five baked lifts, and for every id in the hosted index once that is known (components call `useExerciseData()` so they update when the index and catalog arrive).
 - Why derived equipment and groups: the upstream catalog has neither; they are a name-based heuristic meant for filtering, not library data.
 
 ### Pinned base images
