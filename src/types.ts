@@ -14,6 +14,12 @@ export interface Exercise {
   category?: string;
   user_id?: string;
   mechanic?: 'compound' | 'isolation' | null;
+  // Master-list fields. Present only once the master-list migration is applied
+  // (global rows) or a custom exercise has been merged into a library one.
+  library_id?: string | null;
+  muscle_group?: string | null;
+  equipment?: string | null;
+  aliases?: string[] | null;
 }
 
 export interface RoutineExerciseTarget {

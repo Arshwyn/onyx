@@ -4,6 +4,7 @@ import {
   getLogs, getExercises,
   getCircumferences, deleteCircumference
 } from '../dataManager';
+import { searchExercises } from '../lib/exerciseLibrary';
 import { emitError } from '../lib/toastBus';
 import ConfirmModal from './ConfirmModal';
 import Card from './ui/Card';
@@ -255,9 +256,7 @@ export default function TrendsView() {
 
   const selectedExercise = exercises.find(e => String(e.id) === String(selectedExId));
   const trimmedQuery = exerciseQuery.trim().toLowerCase();
-  const exerciseOptions = trimmedQuery
-    ? exercises.filter(e => e.name.toLowerCase().includes(trimmedQuery)).slice(0, 6)
-    : [];
+  const exerciseOptions = trimmedQuery ? searchExercises(exercises, trimmedQuery) : [];
 
   const handleSelectExercise = (ex: Exercise) => {
     setSelectedExId(ex.id);

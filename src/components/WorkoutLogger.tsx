@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { getExercises, addLog, addCardioLog, getLogs } from '../dataManager';
+import { searchExercises } from '../lib/exerciseLibrary';
 import ConfirmModal from './ConfirmModal';
 import PlateCalculator from './PlateCalculator';
 import ExerciseFormSheet from './ExerciseFormSheet';
@@ -148,9 +149,9 @@ export default function WorkoutLogger() {
   const lastSessionForSelected = selectedExercise ? lastSessionData[selectedExercise.id] : undefined;
 
   const trimmedQuery = exerciseQuery.trim().toLowerCase();
-  const exerciseOptions = trimmedQuery
-    ? exercises.filter(e => e.name.toLowerCase().includes(trimmedQuery)).slice(0, 6)
-    : [];
+  // Ranked search (name, word prefix, substring, alias): with the full master
+  // list the first few alphabetical substring hits would hide common lifts.
+  const exerciseOptions = trimmedQuery ? searchExercises(exercises, trimmedQuery) : [];
 
   const handleSelectExercise = (ex: Exercise) => {
     const suggested = lastSessionData[ex.id];

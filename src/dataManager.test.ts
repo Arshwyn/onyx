@@ -35,6 +35,12 @@ import {
   removeDailyOverride,
   getDailyViewBundle,
   flushWriteQueue,
+  getMergeSupport,
+  resetMergeSupport,
+  getMergeRows,
+  mergeCustomExercise,
+  unmergeCustomExercise,
+  invalidateExerciseCaches,
 } from './dataManager';
 
 // The mocked module (see vi.mock above) doesn't share Supabase's real client
@@ -47,7 +53,7 @@ const mockSupabase = supabase as any;
 // chain resolves to the configured { data, error } result.
 const makeBuilder = (result: { data: unknown; error: unknown; status?: number }) => {
   const builder: Record<string, unknown> = {};
-  ['select', 'insert', 'update', 'delete', 'upsert', 'eq', 'gte', 'lte', 'in', 'lt', 'order', 'limit']
+  ['select', 'insert', 'update', 'delete', 'upsert', 'eq', 'gte', 'lte', 'in', 'lt', 'order', 'limit', 'range']
     .forEach((method) => { builder[method] = vi.fn(() => builder); });
   builder.single = vi.fn(() => Promise.resolve(result));
   builder.maybeSingle = vi.fn(() => Promise.resolve(result));
@@ -779,5 +785,158 @@ describe('updateUserSettings', () => {
     expect(mockSupabase.from).toHaveBeenCalledWith('user_settings');
     expect(builder.upsert).toHaveBeenCalledWith({ user_id: 'user-1', weight_unit: 'kg' });
     expect(enqueueWrite).not.toHaveBeenCalled();
+  });
+});
+
+describe('getExercises with the master list', () => {
+  const library = [
+    { id: 'ex_1', name: 'Bench Press', library_id: 'barbell-bench-press', aliases: ['barbell bench press'], equipment: 'Barbell', muscle_group: 'Chest', category: 'Chest', mechanic: 'compound' },
+    { id: 'lib_push-up', name: 'Push-Up', library_id: 'push-up', aliases: [], equipment: 'Bodyweight', muscle_group: 'Chest', category: 'Chest', mechanic: 'compound' },
+    { id: 'lib_barbell-bench-press', name: 'Barbell Bench Press', library_id: 'barbell-bench-press' },
+  ];
+
+  it('de-duplicates by library_id, hides merged customs and caches a slim payload', async () => {
+    mockSupabase.from.mockImplementation((table: string) =>
+      table === 'global_exercises'
+        ? makeBuilder({ data: library, error: null })
+        : makeBuilder({ data: [{ id: 1, user_id: 'u', name: 'Push Ups', category: 'Custom', library_id: 'push-up' }, { id: 2, user_id: 'u', name: 'My Move', category: 'Custom' }], error: null }));
+
+    const result = await getExercises();
+
+    expect(result.map((e) => e.id)).toEqual(['ex_1', '2', 'lib_push-up']);
+    const cached = JSON.parse(localStorage.getItem('onyx_exercises_cache') ?? '[]');
+    expect(cached).toEqual(result);
+    expect(cached[0]).toEqual({ id: 'ex_1', name: 'Bench Press', category: 'Chest', mechanic: 'compound', library_id: 'barbell-bench-press', muscle_group: 'Chest', equipment: 'Barbell', aliases: ['barbell bench press'] });
+  });
+
+  it('is unchanged before the migrations: rows without the new columns pass through', async () => {
+    mockSupabase.from.mockImplementation((table: string) =>
+      table === 'global_exercises'
+        ? makeBuilder({ data: [{ id: 'ex_1', name: 'Squat', category: 'Legs' }], error: null })
+        : makeBuilder({ data: [{ id: 7, user_id: 'u', name: 'Curl', category: 'Custom', mechanic: null }], error: null }));
+
+    expect(await getExercises()).toEqual([
+      { id: '7', name: 'Curl', category: 'Custom', user_id: 'u' },
+      { id: 'ex_1', name: 'Squat', category: 'Legs' },
+    ]);
+  });
+
+  it('refuses to delete a library exercise id', async () => {
+    await deleteCustomExercise('lib_push-up');
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+  });
+});
+
+describe('getMergeSupport', () => {
+  const probe = (failing: string | null) => {
+    mockSupabase.from.mockImplementation((table: string) =>
+      makeBuilder({ data: [], error: table === failing ? { code: '42703', message: 'column does not exist' } : null }));
+  };
+
+  beforeEach(() => resetMergeSupport());
+
+  it('is true when both library_id columns and the ledger table are readable', async () => {
+    probe(null);
+    expect(await getMergeSupport()).toBe(true);
+    expect(mockSupabase.from).toHaveBeenCalledWith('exercise_merges');
+  });
+
+  it.each(['global_exercises', 'custom_exercises', 'exercise_merges'])('is false when %s is not migrated', async (table) => {
+    probe(table);
+    expect(await getMergeSupport()).toBe(false);
+  });
+
+  it('is false when the probe throws (offline), and is retried next time', async () => {
+    mockSupabase.from.mockImplementation(() => { throw new Error('offline'); });
+    expect(await getMergeSupport()).toBe(false);
+    probe(null);
+    expect(await getMergeSupport()).toBe(true);
+  });
+
+  it('remembers a positive answer', async () => {
+    probe(null);
+    await getMergeSupport();
+    mockSupabase.from.mockClear();
+    expect(await getMergeSupport()).toBe(true);
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+  });
+});
+
+describe('merge calls', () => {
+  it('calls the merge function with stringified ids and returns its report', async () => {
+    const report = { merge_id: 3, repointed_logs: 2, repointed_routines: 1, skipped_logs: [], skipped_routines: [], hidden: true };
+    mockSupabase.rpc.mockResolvedValue({ data: report, error: null });
+    expect(await mergeCustomExercise(12, 'ex_1')).toEqual(report);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('merge_custom_exercise', { p_custom_id: '12', p_global_id: 'ex_1' });
+  });
+
+  it('reports a failed merge with a toast and null', async () => {
+    mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'custom exercise is already merged' } });
+    expect(await mergeCustomExercise('12', 'ex_1')).toBeNull();
+    expect(emitError).toHaveBeenCalledWith('Could not merge that exercise.');
+  });
+
+  it('calls the unmerge function with the ledger id', async () => {
+    mockSupabase.rpc.mockResolvedValue({ data: { merge_id: 3, restored_logs: 2, recorded_logs: 2, restored_routines: 1, unrestored_routines: 0 }, error: null });
+    expect((await unmergeCustomExercise(3))?.restored_logs).toBe(2);
+    expect(mockSupabase.rpc).toHaveBeenCalledWith('unmerge_custom_exercise', { p_merge_id: 3 });
+  });
+
+  it('never queues a merge offline', async () => {
+    mockSupabase.rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' }, status: 0 });
+    await mergeCustomExercise(1, 'ex_1');
+    expect(enqueueWrite).not.toHaveBeenCalled();
+  });
+
+  it('drops the exercise and routine caches after a merge', () => {
+    localStorage.setItem('onyx_exercises_cache', '[]');
+    localStorage.setItem('onyx_routines_cache', '[]');
+    invalidateExerciseCaches();
+    expect(localStorage.getItem('onyx_exercises_cache')).toBeNull();
+    expect(localStorage.getItem('onyx_routines_cache')).toBeNull();
+  });
+});
+
+describe('getMergeRows', () => {
+  it('reads logs by exercise id and keeps only routines that reference those ids', async () => {
+    const logs = [{ id: 1, date: '2026-01-01', exercise_id: '10', sets: [] }];
+    const routines = [
+      { id: 'r1', days: [], name: 'A', exercises: [{ id: 10 }, 'ex_2'] },
+      { id: 'r2', days: [], name: 'B', exercises: ['ex_2'] },
+    ];
+    const logBuilder = makeBuilder({ data: logs, error: null });
+    mockSupabase.from.mockImplementation((table: string) => (table === 'workout_logs' ? logBuilder : makeBuilder({ data: routines, error: null })));
+
+    const rows = await getMergeRows(['10', 'ex_1']);
+
+    expect(logBuilder.in).toHaveBeenCalledWith('exercise_id', ['10', 'ex_1']);
+    expect(rows?.logs).toEqual(logs);
+    expect(rows?.routines.map((r) => r.id)).toEqual(['r1']);
+  });
+
+  it('pages through more than 1000 log rows', async () => {
+    const page = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i, date: '2026-01-01', exercise_id: '10', sets: [] }));
+    const logBuilder = makeBuilder({ data: [], error: null });
+    (logBuilder.range as ReturnType<typeof vi.fn>)
+      .mockReturnValueOnce(Promise.resolve({ data: page(1000), error: null }))
+      .mockReturnValueOnce(Promise.resolve({ data: page(5), error: null }));
+    mockSupabase.from.mockImplementation((table: string) => (table === 'workout_logs' ? logBuilder : makeBuilder({ data: [], error: null })));
+
+    const rows = await getMergeRows(['10']);
+
+    expect(rows?.logs).toHaveLength(1005);
+    expect(logBuilder.range).toHaveBeenNthCalledWith(1, 0, 999);
+    expect(logBuilder.range).toHaveBeenNthCalledWith(2, 1000, 1999);
+  });
+
+  it('returns null with a toast when a read fails', async () => {
+    mockSupabase.from.mockImplementation(() => makeBuilder({ data: null, error: { message: 'boom' } }));
+    expect(await getMergeRows(['10'])).toBeNull();
+    expect(emitError).toHaveBeenCalled();
+  });
+
+  it('does not query when there is nothing to look up', async () => {
+    expect(await getMergeRows([])).toEqual({ logs: [], routines: [] });
+    expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getExercises, getRoutines, saveRoutine, deleteRoutine, addExercise } from '../dataManager';
+import { searchExercises } from '../lib/exerciseLibrary';
 import ConfirmModal from './ConfirmModal';
 import BottomSheet from './ui/BottomSheet';
 import MicroLabel from './ui/MicroLabel';
@@ -100,10 +101,10 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
 
   const trimmedQuery = exerciseQuery.trim();
   const exerciseOptions = trimmedQuery
-    ? allExercises
-        .filter(ex => ex.name.toLowerCase().includes(trimmedQuery.toLowerCase()))
-        .filter(ex => !selectedExercises.some(item => String(item.id) === String(ex.id)))
-        .slice(0, 6)
+    ? searchExercises(
+        allExercises.filter(ex => !selectedExercises.some(item => String(item.id) === String(ex.id))),
+        trimmedQuery
+      )
     : [];
   const exactMatchExists = allExercises.some(ex => ex.name.toLowerCase() === trimmedQuery.toLowerCase());
 
