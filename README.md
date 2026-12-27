@@ -11,6 +11,7 @@ Onyx is a self-hosted workout tracker: log lifts and cardio against routines, tr
 - **History & trends** — browse past logs and visualize progress
 - **Per-user settings** — weight/measurement/distance units, timer increments, and toggles for the rest timer, confetti celebration, and body-weight/measurement visibility, synced via Supabase and cached locally
 - **Auth** — email-based sign-in via Supabase Auth; all data is scoped per-user via Row Level Security policies on the Supabase project
+- **3D form** — a "Show form" button on the Log screen for five lifts (bench press, squat, deadlift, overhead press, lat pulldown) opens a 3D demo with a male/female model (choice kept on the device), 0.25x/0.5x/1x speed, frame stepping and scrubbing, and a correct-form versus common-mistake comparison. Viewed clips work offline after the first view
 - **Installable** — Add to Home Screen (iOS/Android) or desktop install gives Onyx its own icon and a standalone window with no browser chrome; the app shell loads even with no connection, and writes made while offline (e.g. logging a set with no signal) are queued in IndexedDB and synced automatically once you're back online. The Today and Log screens also work offline off a local cache (exercises, routines, today's logs/PRs/last sets) — everywhere else still needs a live connection for reads
 
 ## Tech stack
@@ -21,6 +22,7 @@ Onyx is a self-hosted workout tracker: log lifts and cardio against routines, tr
 - Supabase (`@supabase/supabase-js`) for auth, database, and realtime
 - canvas-confetti for the completion celebration
 - `vite-plugin-pwa` for the installable app shell (manifest + service worker)
+- `three` (lazy-loaded, only when the 3D form sheet is first opened) with a vendored copy of the MIT-licensed `talktofit-3d-exercises` player in `src/lib/exercise3d/player/`; credits in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 
 The visual design (palette, type, components) is documented in [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -202,6 +204,16 @@ IMAGE_TAG=$(git rev-parse --short HEAD) docker compose up -d --build
 The Supabase origin in `connect-src` (and its `wss://` form) is not stored in the repo: the Dockerfile renders it into the snippet at build time from the `VITE_SUPABASE_URL` build arg, keeping only scheme, host and port. The build fails if the value is unset or is not a plain `http(s)://host[:port]` URL.
 
 When the app needs a new external origin, add it to `nginx-security-headers.conf`. Any new `location` in `nginx.conf` must include `/etc/nginx/security-headers.conf` itself, because `add_header` in a location replaces the headers inherited from the server level. Cache headers are not part of the snippet.
+
+### Exercise 3D data hosting
+
+The 3D clips are static files under `public/exercise-3d/v1/` (about 10 MB for five lifts: clips, shared rigs, skins and equipment). They are copied into the image by the normal build and served by the existing nginx container from `/exercise-3d/` with a 30-day `Cache-Control`; the `v1` folder is versioned, so a changed dataset ships under a new folder name.
+
+- Loaded lazily: nothing is fetched until the form sheet is opened, and the player code (three.js) is a separate chunk.
+- Cached only when viewed: the service worker does not precache this data or the player chunk. A `CacheFirst` runtime cache (`exercise-3d-v1`, at most 120 entries) stores the clips, rigs and equipment you actually open, so those work offline afterwards. The player chunk has its own small runtime cache. `/exercise-3d/` is excluded from the navigation fallback so a missing file is a real 404.
+- Why not the full set: the upstream library has 680 exercises and about 450 MB of data, which does not belong in this git repository or the image as-is. Widening beyond the subset needs a different delivery (separate data source at build time, volume, or per-clip fetch).
+- Regenerate or widen the subset from a local checkout of the library: `node tools/copy-exercise-subset.mjs /path/to/talktofit-3d-exercises v1 [library-id ...]` (default: the five bundled lifts). It resolves the rig, equipment and skin files from each clip header. Then update `BUNDLED_IDS`, the name table in `src/lib/exercise3d/catalogMap.ts` and `catalogSubset.ts` to match.
+- Licences for the data are in `public/exercise-3d/v1/` and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ### Pinned base images
 
