@@ -11,6 +11,9 @@ import {
 import { emitError } from '../lib/toastBus';
 import { suggest, DEFAULT_PROGRESSION_CONFIG, type Suggestion } from '../lib/progression';
 import ConfirmModal from './ConfirmModal';
+import ExerciseFormSheet from './ExerciseFormSheet';
+import ShowFormButton from './ShowFormButton';
+import { canShowForm } from '../lib/exercise3d/catalogMap';
 import PlateCalculator from './PlateCalculator';
 import Card from './ui/Card';
 import MicroLabel from './ui/MicroLabel';
@@ -62,6 +65,8 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
   // Modal & Calc
   const [modalConfig, setModalConfig] = useState<ModalConfig>({ isOpen: false, title: '', message: '', onConfirm: () => {}, isDestructive: false });
   const [showCalc, setShowCalc] = useState(false);
+  // Name of the exercise whose 3D form sheet is open (one sheet for all cards).
+  const [formExerciseName, setFormExerciseName] = useState<string | null>(null);
   const [calcInitWeight, setCalcInitWeight] = useState<string | number>('');
   // Which set's weight input the user last focused, per exercise -- the dedicated
   // Calc Plates button (replacing the old per-set inline icon) needs to know which
@@ -682,6 +687,9 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
     <div className="w-full max-w-md mx-auto pb-20 overflow-x-hidden">
       <ConfirmModal isOpen={modalConfig.isOpen} title={modalConfig.title} message={modalConfig.message} onConfirm={modalConfig.onConfirm} onClose={() => setModalConfig({ ...modalConfig, isOpen: false })} isDestructive={modalConfig.isDestructive} />
       <PlateCalculator isOpen={showCalc} onClose={() => setShowCalc(false)} initialWeight={calcInitWeight} unit={weightUnit} />
+      {formExerciseName && (
+        <ExerciseFormSheet isOpen onClose={() => setFormExerciseName(null)} exerciseName={formExerciseName} />
+      )}
 
       {/* HEADER */}
       <div className="flex items-center gap-[7px] mb-4">
@@ -906,12 +914,17 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                             )}
                         </div>
 
-                        {(isComplete || isSkipped) && (
-                            <div className="text-right flex-shrink-0">
-                                <span className="text-text-faint text-[10px] font-bold uppercase flex items-center gap-1">
-                                    {isExpanded ? 'Hide' : 'Show'}
-                                    <span className={`inline-block text-sm leading-none transition-transform ${isExpanded ? 'rotate-180' : ''}`}>&#8964;</span>
-                                </span>
+                        {(canShowForm(ex.name) || isComplete || isSkipped) && (
+                            <div className="text-right flex-shrink-0 flex items-center gap-1">
+                                {canShowForm(ex.name) && (
+                                    <ShowFormButton exerciseName={ex.name} onOpen={() => setFormExerciseName(ex.name)} />
+                                )}
+                                {(isComplete || isSkipped) && (
+                                    <span className="text-text-faint text-[10px] font-bold uppercase flex items-center gap-1">
+                                        {isExpanded ? 'Hide' : 'Show'}
+                                        <span className={`inline-block text-sm leading-none transition-transform ${isExpanded ? 'rotate-180' : ''}`}>&#8964;</span>
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>

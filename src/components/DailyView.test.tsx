@@ -80,6 +80,12 @@ vi.mock('../lib/toastBus', () => ({
 // ones that actually trigger the confetti branch in handleLogExercise.
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 
+// The real sheet pulls in the BottomSheet and lazy player; a stub is enough to
+// observe which exercise DailyView opened and how many sheets it mounts.
+vi.mock('./ExerciseFormSheet', () => ({
+  default: ({ exerciseName }: { exerciseName: string }) => <div data-testid="form-sheet">{exerciseName}</div>,
+}));
+
 const ROUTINE = {
   id: 'r1',
   days: ['Monday'],
@@ -889,5 +895,46 @@ describe('DailyView database-backed rest days', () => {
     expect(localStorage.getItem('onyx_rest_not-a-date')).toBeNull();
     expect(getDailyOverrideState).not.toHaveBeenCalledWith('not-a-date');
     expect(setDailyRest).not.toHaveBeenCalledWith('not-a-date');
+  });
+});
+
+
+describe('DailyView Show form button', () => {
+  const MIXED_ROUTINE = { ...ROUTINE, exercises: [{ id: '1', sets: 3, reps: 10 }, { id: '3', sets: 3, reps: 12 }] };
+
+  beforeEach(() => {
+    getRoutines.mockResolvedValue([MIXED_ROUTINE]);
+    getExercises.mockResolvedValue([...EXERCISES, { id: '3', name: 'Zottman Curl', category: 'Arms' }]);
+    getExerciseStats.mockResolvedValue([]);
+  });
+
+  it('shows the button for a mapped exercise and not for an unmapped one', async () => {
+    render(<DailyView />);
+    await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Show form for Bench Press' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show form for Zottman Curl' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('form-sheet')).not.toBeInTheDocument();
+  });
+
+  it('opens a single sheet for the tapped exercise without logging or skipping', async () => {
+    render(<DailyView />);
+    await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Show form for Bench Press' }));
+    expect(screen.getAllByTestId('form-sheet')).toHaveLength(1);
+    expect(screen.getByTestId('form-sheet')).toHaveTextContent('Bench Press');
+    expect(addLog).not.toHaveBeenCalled();
+  });
+
+  it('does not expand or collapse a completed card when tapped', async () => {
+    getDailyViewBundle.mockResolvedValue({
+      ...emptyBundle,
+      logs: [{ id: 'log1', exercise_id: '1', date: '2026-01-01', sets: [{ weight: 200, reps: 5 }] }],
+    });
+    render(<DailyView />);
+    await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
+    const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
+    fireEvent.click(within(benchCard).getByRole('button', { name: 'Show form for Bench Press' }));
+    expect(screen.getByTestId('form-sheet')).toBeInTheDocument();
+    expect(within(benchCard).queryByText('Reopen')).not.toBeInTheDocument();
   });
 });
