@@ -1,0 +1,8 @@
+[
+  { "id": "lat-pulldown", "name": "Lat Pulldown", "muscles": [{ "name": "Lats", "share": 1 }, { "name": "Biceps", "share": 0.6 }], "mistakes": [{ "id": "swing", "label": "Leaning far back", "region": "back" }], "frames": 100, "fps": 30, "set": "l_pulls" },
+  { "id": "barbell-bench-press", "name": "Barbell Bench Press", "muscles": [{ "name": "Chest", "share": 1 }, { "name": "Triceps", "share": 0.6 }], "mistakes": [], "frames": 100, "fps": 30, "set": "f_bench" },
+  { "id": "dumbbell-curl", "name": "Dumbbell Curl", "muscles": [{ "name": "Biceps", "share": 1 }, { "name": "Forearms", "share": 0.3 }], "mistakes": [], "frames": 100, "fps": 30, "set": "j_arms" },
+  { "id": "push-up", "name": "Push-Up", "muscles": [{ "name": "Chest", "share": 1 }, { "name": "Front Delts", "share": 0.5 }], "mistakes": [], "frames": 100, "fps": 30, "set": "g_push" },
+  { "id": "wide-push-up", "name": "Wide Push Up", "muscles": [{ "name": "Chest", "share": 1 }], "mistakes": [], "frames": 100, "fps": 30, "set": "g_push" },
+  { "id": "pushup-hold", "name": "Pushup Hold", "muscles": [{ "name": "Core", "share": 1 }], "mistakes": [], "frames": 100, "fps": 30, "set": "m_core" }
+]
