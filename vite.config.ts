@@ -1,6 +1,12 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import {
+  FORM_DATA_CACHE,
+  FORM_DATA_MAX_AGE_SECONDS,
+  FORM_DATA_MAX_ENTRIES,
+  FORM_INDEX_CACHE,
+} from './src/lib/exercise3d/cacheNames.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -49,11 +55,30 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/exercise-3d\//],
         runtimeCaching: [
           {
+            // The hosted data index names the active data folder, so it is
+            // served from cache and refreshed in the background. First match
+            // wins, so this rule comes before the generic one below.
+            urlPattern: ({ url }) => url.pathname === '/exercise-3d/v2/index.json',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: FORM_INDEX_CACHE,
+              expiration: { maxEntries: 2 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Clips, rigs, skins and equipment: only what was viewed, capped
+            // (a viewed exercise is roughly 6 to 10 files), and dropped first
+            // when the browser runs short of storage. Never precached.
             urlPattern: ({ url }) => url.pathname.startsWith('/exercise-3d/'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'exercise-3d-v1',
-              expiration: { maxEntries: 120 },
+              cacheName: FORM_DATA_CACHE,
+              expiration: {
+                maxEntries: FORM_DATA_MAX_ENTRIES,
+                maxAgeSeconds: FORM_DATA_MAX_AGE_SECONDS,
+                purgeOnQuotaError: true,
+              },
               cacheableResponse: { statuses: [200] },
             },
           },
