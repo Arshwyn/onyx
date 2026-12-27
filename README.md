@@ -212,8 +212,18 @@ The 3D clips are static files under `public/exercise-3d/v1/` (about 10 MB for fi
 - Loaded lazily: nothing is fetched until the form sheet is opened, and the player code (three.js) is a separate chunk.
 - Cached only when viewed: the service worker does not precache this data or the player chunk. A `CacheFirst` runtime cache (`exercise-3d-v1`, at most 120 entries) stores the clips, rigs and equipment you actually open, so those work offline afterwards. The player chunk has its own small runtime cache. `/exercise-3d/` is excluded from the navigation fallback so a missing file is a real 404.
 - Why not the full set: the upstream library has 680 exercises and about 450 MB of data, which does not belong in this git repository or the image as-is. Widening beyond the subset needs a different delivery (separate data source at build time, volume, or per-clip fetch).
-- Regenerate or widen the subset from a local checkout of the library: `node tools/copy-exercise-subset.mjs /path/to/talktofit-3d-exercises v1 [library-id ...]` (default: the five bundled lifts). It resolves the rig, equipment and skin files from each clip header. Then update `BUNDLED_IDS`, the name table in `src/lib/exercise3d/catalogMap.ts` and `catalogSubset.ts` to match.
+- Regenerate or widen the subset from a local checkout of the library: `node tools/copy-exercise-subset.mjs /path/to/talktofit-3d-exercises v1 [library-id ...]` (default: the five bundled lifts). It resolves the rig, equipment and skin files from each clip header. Then update `BUNDLED_IDS`, the fallback name table in `src/lib/exercise3d/catalogMap.ts` and `catalogSubset.ts` to match.
 - Licences for the data are in `public/exercise-3d/v1/` and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+#### Exercise catalog and name mapping
+
+The library's `catalog.json` (680 exercises) is turned into a committed lookup table so exercise names can be mapped to library ids without bundling any clip data.
+
+- **Generator**: `node tools/generate-exercise-catalog.mjs /path/to/talktofit-3d-exercises` writes `src/lib/exercise3d/catalog.generated.json` (id, name, derived muscle group and equipment, spelling aliases, muscles, mistakes; about 265 kB, 23 kB gzipped). Output is deterministic: sorted by id, no timestamps. `--sql <file>` also writes the seed `insert` statements for the master exercise list (not applied by anything yet). Local files only; Node 22 or newer.
+- **Pinned commit**: the checkout must be at the commit in `tools/exercise-library.json`, which is also recorded inside the generated file and must match the commit in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To move to a newer library commit, change the pin, rerun the generator, commit the result and update the notices. `--check` regenerates in memory and fails if the committed file is stale; run it after any pin change (the unit tests cannot, because they never use the real library).
+- **Overrides**: `src/lib/exercise3d/exercise-overrides.json` holds hand-written `synonyms` (normalised name to library id, e.g. "lat pull down") and `redirects` (a renamed or removed library id to its current id, so stored ids keep resolving). The generator refuses overrides that point at unknown ids.
+- **Lookup**: `getLibraryExerciseId(name)` resolves the five bundled lifts immediately. After `loadExerciseCatalog()` (a dynamic import, so the catalog is its own lazy chunk and not part of the main bundle) it resolves any library exercise by name, alias or synonym. `canShowForm` is unchanged: it is true only for exercises whose clips are bundled.
+- Why derived equipment and groups: the upstream catalog has neither; they are a name-based heuristic meant for filtering, not library data.
 
 ### Pinned base images
 
