@@ -17,10 +17,18 @@ import {
   type GeneratedExercise,
 } from './catalogIndex'
 import overridesJson from './exercise-overrides.json'
+import {
+  FALLBACK_DATA_BASE,
+  hasHostedClip,
+  hostedBaseFor,
+  isHostedDataAvailable,
+  loadHostedIndex,
+  notifyDataChange,
+} from './dataSource'
 
 export { normalizeExerciseName }
 
-/** Library ids whose clip files ship in public/exercise-3d/<DATA_VERSION>/. */
+/** Library ids whose clip files are baked into the image (the fallback set). */
 export const BUNDLED_IDS = [
   'barbell-bench-press',
   'barbell-squat',
@@ -30,10 +38,6 @@ export const BUNDLED_IDS = [
 ] as const
 
 export type BundledId = (typeof BUNDLED_IDS)[number]
-
-/** Versioned data folder; changed data ships under a new version. */
-export const DATA_VERSION = 'v1'
-export const DATA_BASE_URL = `/exercise-3d/${DATA_VERSION}`
 
 export const NAME_TO_LIBRARY_ID: Record<string, string> = {
   'bench press': 'barbell-bench-press',
@@ -92,8 +96,38 @@ export function getGeneratedEntry(id: string): GeneratedExercise | null {
   return index?.byId.get(resolveLibraryId(id)) ?? null
 }
 
-/** True only when the name maps to a library exercise whose clips are bundled. */
+/**
+ * True when the name maps to a library exercise whose clips can be served:
+ * any id of the hosted set once its index is known, else the baked lifts.
+ * Callers that render this should use useExerciseData() so they update when
+ * the index and catalog arrive.
+ */
 export function canShowForm(name: string): boolean {
   const id = getLibraryExerciseId(name)
-  return id !== null && (BUNDLED_IDS as readonly string[]).includes(id)
+  return id !== null && (hasHostedClip(id) || (BUNDLED_IDS as readonly string[]).includes(id))
+}
+
+/**
+ * Data folder to load a library id's files from: the hosted set when it has
+ * the clip, else the baked folder for the five lifts, else null.
+ */
+export function getDataBaseUrl(libraryId: string): string | null {
+  const hostedBase = hostedBaseFor(libraryId)
+  if (hostedBase) return hostedBase
+  return (BUNDLED_IDS as readonly string[]).includes(libraryId) ? FALLBACK_DATA_BASE : null
+}
+
+/**
+ * Probes the hosted index and, only when it exists, loads the catalog so every
+ * library name resolves. Without the hosted set nothing extra is downloaded.
+ */
+export async function ensureExerciseData(): Promise<void> {
+  await loadHostedIndex()
+  if (!isHostedDataAvailable() || isExerciseCatalogLoaded()) return
+  try {
+    await loadExerciseCatalog()
+    notifyDataChange()
+  } catch {
+    // The catalog chunk could not load (offline): the baked lifts still work.
+  }
 }

@@ -14,6 +14,7 @@ import ConfirmModal from './ConfirmModal';
 import ExerciseFormSheet from './ExerciseFormSheet';
 import ShowFormButton from './ShowFormButton';
 import { canShowForm } from '../lib/exercise3d/catalogMap';
+import { useExerciseData } from '../lib/exercise3d/useExerciseData';
 import PlateCalculator from './PlateCalculator';
 import Card from './ui/Card';
 import MicroLabel from './ui/MicroLabel';
@@ -54,6 +55,7 @@ const getDateStr = (dateObj: Date) => {
 };
 
 export default function DailyView({ refreshTrigger }: DailyViewProps) {
+  useExerciseData();
   const [loading, setLoading] = useState(true);
 
   // Settings

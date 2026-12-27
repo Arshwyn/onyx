@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import SegmentedToggle from './ui/SegmentedToggle';
-import { DATA_BASE_URL } from '../lib/exercise3d/catalogMap';
-import { CATALOG_SUBSET } from '../lib/exercise3d/catalogSubset';
+import { getGeneratedEntry } from '../lib/exercise3d/catalogMap';
+import { CATALOG_SUBSET, type CatalogEntry } from '../lib/exercise3d/catalogSubset';
 import { ExercisePlayer, type Sex } from '../lib/exercise3d/player';
 
 const SEX_KEY = 'onyx_form_sex';
@@ -17,8 +17,23 @@ function readSex(): Sex {
 
 type Status = 'loading' | 'ready' | 'error' | 'nowebgl';
 
-export default function ExerciseFormPlayer({ libraryId }: { libraryId: string }) {
-  const entry = CATALOG_SUBSET[libraryId];
+// Mistakes and muscles: the bundled table first, else the generated catalog
+// (loaded before the sheet can show a hosted-only exercise).
+function entryFor(libraryId: string): CatalogEntry | undefined {
+  const bundled = CATALOG_SUBSET[libraryId];
+  if (bundled) return bundled;
+  const generated = getGeneratedEntry(libraryId);
+  if (!generated) return undefined;
+  return {
+    id: generated.id,
+    name: generated.name,
+    mistakes: generated.mistakes,
+    muscles: generated.muscles.map(([name, share]) => ({ name, share })),
+  };
+}
+
+export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId: string; dataBase: string }) {
+  const entry = entryFor(libraryId);
   const mistakes = entry?.mistakes ?? [];
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playerRef = useRef<ExercisePlayer | null>(null);
@@ -44,7 +59,7 @@ export default function ExerciseFormPlayer({ libraryId }: { libraryId: string })
       if (!playerRef.current) {
         try {
           playerRef.current = new ExercisePlayer(canvasRef.current!, {
-            data: DATA_BASE_URL,
+            data: dataBase,
             accent: 0x3b82f6,
             background: null,
             onFrame: (f) => setFrame(f),

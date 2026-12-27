@@ -6,6 +6,7 @@ import PlateCalculator from './PlateCalculator';
 import ExerciseFormSheet from './ExerciseFormSheet';
 import ShowFormButton from './ShowFormButton';
 import { canShowForm } from '../lib/exercise3d/catalogMap';
+import { useExerciseData } from '../lib/exercise3d/useExerciseData';
 import MicroLabel from './ui/MicroLabel';
 import SegmentedToggle from './ui/SegmentedToggle';
 import Pill from './ui/Pill';
@@ -38,6 +39,7 @@ const getLocalDate = () => {
 const CARDIO_TYPES = ['Run', 'Walk', 'Cycle', 'Treadmill', 'Stairmaster', 'Rowing', 'Elliptical', 'HIIT', 'Other'];
 
 export default function WorkoutLogger() {
+  useExerciseData();
   const [mode, setMode] = useState<LogMode>('lifting');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
