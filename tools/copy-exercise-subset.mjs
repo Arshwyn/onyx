@@ -33,7 +33,7 @@ const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'exerc
 function readHeader(file) {
   const bytes = readFileSync(file)
   if (bytes.readUInt32BE(0) !== 0x54544631) throw new Error(`Not a TTF1 clip: ${file}`)
-  const start = bytes.readUInt32BE(4)
+  const start = bytes.readUInt32LE(4)
   return JSON.parse(bytes.subarray(8, start).toString('utf8'))
 }
 
