@@ -5,7 +5,8 @@ Onyx is a self-hosted workout tracker: log lifts and cardio against routines, tr
 ## Features
 
 - **Routines** — define per-day-of-week routines (exercises + cardio), with the option to override or mark any specific date as a rest day (marking a rest day replaces a routine override on that date; un-resting returns to the scheduled routine, and the earlier override is not restored)
-- **Workout logging** — log sets/reps/weight against exercises (a merged list of global defaults and your own custom exercises), with a built-in plate calculator and rest timer
+- **Workout logging** — log sets/reps/weight against exercises (the 680-exercise master list plus your own custom exercises), with a built-in plate calculator and rest timer
+- **Master exercise list** — every exercise of the 3D library is in the shared list by default (search matches names and aliases). Custom exercises that match a library exercise by name can be merged into it from Settings, Review Matches: a one-tap-per-account review with a JSON backup first, history moved with them, and an Undo for every merge
 - **Cardio logging** — track type, duration, and distance
 - **Body tracking** — body weight and circumference measurements (including navel) over time
 - **History & trends** — browse past logs and visualize progress
@@ -38,8 +39,8 @@ The visual design (palette, type, components) is documented in [docs/DESIGN.md](
 
 This repo does not ship the base schema; you create it in your own Supabase project. Schema changes made after that initial setup ship as timestamped SQL files in `supabase/migrations/`, and each one must be applied to your Supabase project (SQL editor or `supabase db push`) before you deploy the app version that needs it. The app expects:
 
-1. **Tables**: `global_exercises`, `custom_exercises`, `routines`, `workout_logs`, `cardio_logs`, `body_weights`, `circumferences`, `user_settings`, `daily_overrides`. Column names and types are defined by how `src/dataManager.ts` reads and writes them. `daily_overrides` holds per-date overrides: either a routine override (`is_rest = false`, `routine_id` set) or a rest-day marker (`is_rest = true`, `routine_id` null), enforced by a check constraint. `is_rest` and the nullable `routine_id` come from `supabase/migrations/202610300000_daily_overrides_is_rest.sql`. It is a pre-deploy requirement: apply it before deploying this version of the app.
-2. **Row Level Security (RLS)** enabled on all 9 tables. The anon key is shipped in the frontend bundle, so it is safe to expose only because RLS is enabled on every table.
+1. **Tables**: `global_exercises`, `custom_exercises`, `routines`, `workout_logs`, `cardio_logs`, `body_weights`, `circumferences`, `user_settings`, `daily_overrides`, and (from the merge migration below) `exercise_merges`. Column names and types are defined by how `src/dataManager.ts` reads and writes them. `daily_overrides` holds per-date overrides: either a routine override (`is_rest = false`, `routine_id` set) or a rest-day marker (`is_rest = true`, `routine_id` null), enforced by a check constraint. `is_rest` and the nullable `routine_id` come from `supabase/migrations/202610300000_daily_overrides_is_rest.sql`. It is a pre-deploy requirement: apply it before deploying this version of the app. The two exercise migrations (`202612280000_master_exercise_list.sql` and `202612280001_exercise_merges.sql`) are described under "Master exercise list migrations"; they are a pre-deploy requirement for the master list and the merge screen, but the app also runs without them (see there).
+2. **Row Level Security (RLS)** enabled on all 9 tables (and on `exercise_merges`, 10 once migration B is applied). The anon key is shipped in the frontend bundle, so it is safe to expose only because RLS is enabled on every table.
    - User-owned tables use owner-scoped policies for the `authenticated` role: `auth.uid() = user_id`, set as both `USING` and `WITH CHECK`.
    - `global_exercises` is shared, read-only reference data: give it a `SELECT` policy only.
    - Grant each table only the privileges the app needs (to `authenticated`):
@@ -51,6 +52,9 @@ This repo does not ship the base schema; you create it in your own Supabase proj
      | `user_settings` | SELECT, INSERT, UPDATE (upsert) |
      | `daily_overrides` | SELECT, INSERT, UPDATE (upsert), DELETE |
      | `global_exercises` | SELECT (policy only, read-only) |
+     | `exercise_merges` (migration B) | SELECT, INSERT, UPDATE of `undone_at` only |
+
+     Migration B also grants UPDATE on the single column `custom_exercises.library_id` (with an owner-scoped UPDATE policy), which is the only widening of the privileges above.
 
    - The `anon` role has no grants on user tables. Revoke the default anon grants, and set default privileges so tables created later do not grant `anon`.
 3. **Unique constraints** the upserts rely on: `user_settings` on `user_id`, and `daily_overrides` on `(user_id, date)`.
@@ -60,6 +64,26 @@ This repo does not ship the base schema; you create it in your own Supabase proj
 Then copy the project URL and anon key from Project Settings -> API.
 
 **Service-role key.** The service-role key bypasses RLS. It is server-side only: never put it in a `VITE_*` variable, the frontend bundle, or any committed file. Only the anon key goes in `VITE_SUPABASE_ANON_KEY`.
+
+#### Master exercise list migrations
+
+Two additive migrations make the full library the master list and add the merge machinery. They change the shared `global_exercises` table, so they affect every account on the Supabase project at once. No existing `ex_*` id, name, category or mechanic is changed or deleted, no custom exercise is deleted, and the RLS policies and grants of `global_exercises` stay as they are (users still cannot write it). Both are pre-deploy requirements for the new features and are applied by the project owner, never by the app.
+
+Do them in this order:
+
+1. **Back up the database** (the Supabase dashboard backup, or `pg_dump`). Each migration also copies the table it alters into the `onyx_backup` schema (not exposed by the API), keeping the first copy if you run it again.
+2. **Optional dry run of A**: change the last `commit;` of `supabase/migrations/202612280000_master_exercise_list.sql` to `rollback;`, run it, read the notices (which `ex_*` rows matched which library exercise, and which stayed as they are) and restore `commit;`.
+3. **Apply A**, `202612280000_master_exercise_list.sql`: adds `library_id` (unique), `equipment`, `muscle_group` and `aliases` to `global_exercises`; sets `library_id` on `ex_*` rows whose normalised name equals the name or an alias of exactly one library exercise (the row keeps its id and name; the library name and aliases are stored as its aliases); inserts the other library exercises as `lib_<library-id>` rows. The file ends with assertions (every old row unchanged, exactly 680 rows with a `library_id`, no duplicates) that abort the transaction if they fail, and checks to run afterwards. The seed rows are generated (`node tools/generate-exercise-catalog.mjs --migration` rewrites the file from the committed catalog; a test keeps them equal), about 105 kB in one file.
+4. **Apply B**, `202612280001_exercise_merges.sql`: adds `custom_exercises.library_id`, the `exercise_merges` ledger (owner-only RLS) and the `merge_custom_exercise` / `unmerge_custom_exercise` functions (`SECURITY INVOKER`, fixed `search_path`, `EXECUTE` for `authenticated` only). It checks the column types it relies on first (`workout_logs.exercise_id` text, `routines.exercises` jsonb) and stops if they differ.
+5. **Deploy the app image.** Before the first merge, run `supabase/ops/backup_before_merge.sql` (copies logs, routines and custom exercises to `onyx_backup`); the app also makes you download a JSON backup of the affected rows before it applies anything.
+
+What the app does at each point: before A and B it behaves as before (exercise list unchanged, "Review Matches" hidden); after A it lists all library exercises (existing logs, routines and stats are untouched because the `ex_*` ids did not change); after A and B, "Review Matches" appears in Settings. The image can be deployed before or after the SQL: it detects what exists and never needs the new columns to run. If you apply the SQL while an older build is still deployed, nothing breaks either: it reads `select('*')` and ignores the new fields (it would just show the library exercises without de-duplication).
+
+How a merge works: `merge_custom_exercise(custom id, library exercise id)` runs as the signed-in user in one transaction. Logs: `workout_logs.exercise_id` holding the custom id is set to the library exercise id, except on dates where the library exercise is already logged. Routines: in `routines.exercises` (objects with an `id`, or bare strings or numbers) the id is replaced in place, except in routines that already contain the library exercise. `daily_overrides` only references routines, so it needs no change. Whatever was skipped is reported and the custom exercise then stays visible; otherwise it is hidden (its row is kept). The ledger row records the re-pointed log ids and, per routine, the original id values, so `unmerge_custom_exercise(merge id)` restores exactly those and shows the exercise again. Only an exact normalised-name or alias match to a single library exercise is ever proposed; anything with zero or several candidates stays separate, and you can pick a target by hand. If you later change which exercise a merge went to, undo it first (one active merge per custom exercise).
+
+Rollback: `supabase/rollbacks/202612280001_exercise_merges.down.sql` first, then `supabase/rollbacks/202612280000_master_exercise_list.down.sql`. B refuses while merges are active (undo them in the app first); A refuses once any log or routine uses a `lib_*` id, because deleting those rows would orphan history. Both verify against the backup copies. Ledger history is kept in `onyx_backup`.
+
+Known limits: a write queued offline under a custom id before its merge is replayed under that id afterwards (the custom row is kept, so it stays valid, and a later merge or the Review screen can fold it in). `onyx-mcp` keeps working unchanged. Two optional follow-ups there, in its own repo and not required: query, `muscle_group`, `equipment` and `limit` parameters on `get_exercises` (the full list is large for one tool call), and `log_lift` resolving a merged custom id through `custom_exercises.library_id` so an assistant working from stale context does not split history.
 
 #### Example SQL
 
@@ -132,6 +156,25 @@ where t.relnamespace = 'public'::regnamespace
                     'daily_overrides', 'global_exercises', 'routines', 'user_settings',
                     'workout_logs')
   and has_table_privilege('anon', t.oid, p.privilege);
+```
+
+After the master-list migrations (read-only checks; the migration files end with the same ones):
+
+```sql
+-- 680 library exercises, one row each; the ex_* rows are unchanged in number
+select count(*) as total, count(library_id) as with_library_id,
+       count(*) filter (where id like 'ex\_%') as ex_rows
+from public.global_exercises;
+
+-- global_exercises is still read-only for users (expect false) and the new column is readable (expect true)
+select has_table_privilege('authenticated', 'public.global_exercises', 'INSERT') as can_write,
+       has_column_privilege('authenticated', 'public.global_exercises', 'library_id', 'SELECT') as can_read_library_id;
+
+-- the ledger has RLS and no anon access; the merge functions are SECURITY INVOKER (prosecdef = false)
+select relname, relrowsecurity from pg_class where relname = 'exercise_merges';
+select proname, prosecdef, proconfig from pg_proc
+where proname in ('merge_custom_exercise', 'unmerge_custom_exercise') and pronamespace = 'public'::regnamespace;
+select has_function_privilege('anon', 'public.merge_custom_exercise(text, text)', 'EXECUTE') as anon_can_merge;
 ```
 
 ### Environment
@@ -277,6 +320,7 @@ The library's `catalog.json` (680 exercises) is turned into a committed lookup t
 - **Generator**: `node tools/generate-exercise-catalog.mjs /path/to/talktofit-3d-exercises` writes `src/lib/exercise3d/catalog.generated.json` (id, name, derived muscle group and equipment, spelling aliases, muscles, mistakes; about 265 kB, 23 kB gzipped). Output is deterministic: sorted by id, no timestamps. `--sql <file>` also writes the seed `insert` statements for the master exercise list (not applied by anything yet). Local files only; Node 22 or newer.
 - **Pinned commit**: the checkout must be at the commit in `tools/exercise-library.json`, which is also recorded inside the generated file and must match the commit in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To move to a newer library commit, change the pin, rerun the generator, commit the result and update the notices. `--check` regenerates in memory and fails if the committed file is stale; run it after any pin change (the unit tests cannot, because they never use the real library).
 - **Overrides**: `src/lib/exercise3d/exercise-overrides.json` holds hand-written `synonyms` (normalised name to library id, e.g. "lat pull down") and `redirects` (a renamed or removed library id to its current id, so stored ids keep resolving). The generator refuses overrides that point at unknown ids.
+- **Master list**: `node tools/generate-exercise-catalog.mjs --migration` rewrites the master-list migration from the committed catalog (no library checkout needed), see "Master exercise list migrations".
 - **Lookup**: `getLibraryExerciseId(name)` resolves the five bundled lifts immediately. After `loadExerciseCatalog()` (a dynamic import, so the catalog is its own lazy chunk and not part of the main bundle) it resolves any library exercise by name, alias or synonym. `canShowForm` is true for the five baked lifts, and for every id in the hosted index once that is known (components call `useExerciseData()` so they update when the index and catalog arrive).
 - Why derived equipment and groups: the upstream catalog has neither; they are a name-based heuristic meant for filtering, not library data.
 
