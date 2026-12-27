@@ -40,6 +40,33 @@ export default defineConfig({
         // App-shell precaching only — Supabase requests stay network-only
         // since offline data reads/writes are out of scope.
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        // The 3D form player (three.js) is large and used rarely: it is not
+        // precached. Like the clips and rigs under /exercise-3d/, it is cached
+        // at runtime the first time the form sheet opens, so only what was
+        // actually viewed is stored and it then works offline.
+        globIgnores: ['**/ExerciseFormPlayer-*.js'],
+        // A missing 3D data file must be a real 404, not the app shell.
+        navigateFallbackDenylist: [/^\/exercise-3d\//],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/exercise-3d/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'exercise-3d-v1',
+              expiration: { maxEntries: 120 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            urlPattern: ({ url }) => /^\/assets\/ExerciseFormPlayer-[^/]+\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'exercise-3d-code',
+              expiration: { maxEntries: 3 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],
