@@ -6,6 +6,8 @@ import type {
     Circumference, UserSettings, ExerciseStat, SetEntry
 } from './types';
 import type { LastSession } from './lib/progression';
+import { buildExerciseList, routineEntryId } from './lib/exerciseLibrary';
+import { isGlobalExerciseId } from './lib/exerciseIds';
 
 type Id = string | number;
 
@@ -55,6 +57,12 @@ const writeCache = (key: string, value: unknown): void => {
 
 const EXERCISES_CACHE_KEY = 'onyx_exercises_cache';
 
+// select('*') on both tables on purpose: before the master-list migrations are
+// applied the extra fields simply are not there, so the list is exactly what it
+// was; afterwards library_id, muscle_group, equipment and aliases come along and
+// buildExerciseList() de-duplicates by library_id and hides merged customs. The
+// cached payload is slimmed to the fields the app reads (about 100 kB for ~700
+// exercises, well below the localStorage quota).
 export const getExercises = async (): Promise<Exercise[]> => {
     const [globalRes, customRes] = await Promise.all([
         supabase.from('global_exercises').select('*'),
@@ -72,7 +80,7 @@ export const getExercises = async (): Promise<Exercise[]> => {
     const global: Exercise[] = globalRes.data || [];
     const custom: Exercise[] = (customRes.data || []).map((e: Exercise) => ({ ...e, id: String(e.id) }));
 
-    const allExercises = [...global, ...custom].sort((a, b) => a.name.localeCompare(b.name));
+    const allExercises = buildExerciseList(global, custom);
 
     writeCache(EXERCISES_CACHE_KEY, allExercises);
     return allExercises;
@@ -261,7 +269,7 @@ export const addExercise = async (name: string, mechanic: Exercise['mechanic'] =
 };
 
 export const deleteCustomExercise = async (id: Id) => {
-    if (String(id).startsWith('ex_')) return;
+    if (isGlobalExerciseId(id)) return;
     await performWrite('deleteCustomExercise', [id], 'Could not delete exercise.');
 };
 
@@ -738,4 +746,156 @@ export const removeDailyOverride = async (date: string): Promise<boolean> => {
     const { accepted } = await performWriteTracked('removeDailyOverride', [date, userId], 'Could not remove routine override.');
     if (accepted) writeCache(dailyOverrideCacheKey(date), { value: null, isRest: false });
     return accepted;
+};
+
+// --- Master list: merging custom exercises into library exercises ------------
+//
+// Needs the two Supabase migrations (master exercise list, merge ledger). The
+// app deploys fine without them: getMergeSupport() probes for what they add and
+// the Review screen stays hidden when anything is missing. Merges are live
+// calls to one database function each (a single transaction); they are never
+// queued offline, because a replay hours later could act on stale data.
+
+export interface ExerciseMerge {
+    id: number;
+    custom_exercise_id: string;
+    custom_exercise_name: string;
+    library_exercise_id: string;
+    library_id: string;
+    workout_log_ids: unknown[];
+    routine_changes: { routine_id: Id; originals: unknown[] }[];
+    skipped: { workout_logs?: unknown[]; routines?: unknown[] };
+    created_at: string;
+    undone_at: string | null;
+}
+
+export interface MergeReport {
+    merge_id: number;
+    repointed_logs: number;
+    repointed_routines: number;
+    skipped_logs: unknown[];
+    skipped_routines: unknown[];
+    hidden: boolean;
+}
+
+export interface UnmergeReport {
+    merge_id: number;
+    restored_logs: number;
+    recorded_logs: number;
+    restored_routines: number;
+    unrestored_routines: number;
+}
+
+let mergeSupportKnown = false;
+
+/**
+ * True when migrations A and B are applied (library_id on both exercise tables
+ * and the ledger table are readable). Only a positive answer is remembered, so a
+ * failed probe (offline, migration not applied yet) is retried the next time.
+ */
+export const getMergeSupport = async (): Promise<boolean> => {
+    if (mergeSupportKnown) return true;
+    try {
+        const [g, c, m] = await Promise.all([
+            supabase.from('global_exercises').select('library_id').limit(1),
+            supabase.from('custom_exercises').select('library_id').limit(1),
+            supabase.from('exercise_merges').select('id').limit(1),
+        ]);
+        mergeSupportKnown = !g.error && !c.error && !m.error;
+    } catch {
+        mergeSupportKnown = false;
+    }
+    return mergeSupportKnown;
+};
+
+/** For tests: forget a remembered positive probe. */
+export const resetMergeSupport = (): void => { mergeSupportKnown = false; };
+
+export const getMerges = async (): Promise<ExerciseMerge[]> => {
+    const { data, error } = await supabase
+        .from('exercise_merges')
+        .select('*')
+        .order('created_at', { ascending: false });
+    if (error) {
+        console.error('Error fetching merges:', error);
+        emitError('Could not load merge history.');
+        return [];
+    }
+    return (data || []) as ExerciseMerge[];
+};
+
+// Supabase returns at most 1000 rows per request: page through, so the preview
+// counts and the JSON backup are complete however long the history is.
+const PAGE = 1000;
+const fetchAll = async <T,>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[] | null> => {
+    const rows: T[] = [];
+    for (let from = 0; ; from += PAGE) {
+        const { data, error } = await build(from, from + PAGE - 1);
+        if (error) return null;
+        rows.push(...(data || []));
+        if (!data || data.length < PAGE) return rows;
+    }
+};
+
+export interface MergeRows {
+    logs: WorkoutLog[];
+    routines: Routine[];
+}
+
+/**
+ * Every workout log held under any of the given exercise ids, and every routine
+ * that references one of them: the rows a merge of those exercises can touch
+ * (the dry-run counts and the JSON backup both use this). null on a failed read.
+ */
+export const getMergeRows = async (exerciseIds: string[]): Promise<MergeRows | null> => {
+    if (exerciseIds.length === 0) return { logs: [], routines: [] };
+    const logs = await fetchAll<WorkoutLog>((from, to) =>
+        supabase.from('workout_logs').select('*').in('exercise_id', exerciseIds).order('id').range(from, to));
+    const routines = await fetchAll<Routine>((from, to) =>
+        supabase.from('routines').select('*').order('id').range(from, to));
+    if (!logs || !routines) {
+        emitError('Could not read your logs and routines.');
+        return null;
+    }
+    const wanted = new Set(exerciseIds);
+    return {
+        logs,
+        routines: routines.filter((r) => Array.isArray(r.exercises) && r.exercises.some((e) => wanted.has(routineEntryId(e)))),
+    };
+};
+
+export const mergeCustomExercise = async (customId: Id, globalId: Id): Promise<MergeReport | null> => {
+    const { data, error } = await supabase.rpc('merge_custom_exercise', {
+        p_custom_id: String(customId),
+        p_global_id: String(globalId),
+    });
+    if (error) {
+        console.error('Error merging exercise:', error);
+        emitError('Could not merge that exercise.');
+        return null;
+    }
+    return data as MergeReport;
+};
+
+export const unmergeCustomExercise = async (mergeId: number): Promise<UnmergeReport | null> => {
+    const { data, error } = await supabase.rpc('unmerge_custom_exercise', { p_merge_id: mergeId });
+    if (error) {
+        console.error('Error undoing merge:', error);
+        emitError('Could not undo that merge.');
+        return null;
+    }
+    return data as UnmergeReport;
+};
+
+/**
+ * After a merge or unmerge the cached lists are out of date: drop the exercise
+ * and routine caches so the next read fetches fresh data.
+ */
+export const invalidateExerciseCaches = (): void => {
+    try {
+        localStorage.removeItem(EXERCISES_CACHE_KEY);
+        localStorage.removeItem(ROUTINES_CACHE_KEY);
+    } catch {
+        // best effort
+    }
 };

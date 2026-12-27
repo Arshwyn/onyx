@@ -22,6 +22,7 @@ import { clearFormCache } from '../lib/exercise3d/formCache';
 import { emitError, emitInfo } from '../lib/toastBus';
 import { BAR_OPTIONS_LBS, BAR_OPTIONS_KG } from '../lib/plateOptions';
 import { getMechanicRepDefaults, type MechanicRepDefaults, type MechanicRepRange } from '../lib/mechanicDefaults';
+import { isCustomExerciseId } from '../lib/exerciseIds';
 import type { Exercise } from '../types';
 
 // Lazy so its code only downloads once a user actually opens it, same
@@ -160,7 +161,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
       }
     });
 
-    getExercises().then((data) => setExerciseCount(data.filter((ex) => !String(ex.id).startsWith('ex_')).length));
+    getExercises().then((data) => setExerciseCount(data.filter((ex) => isCustomExerciseId(ex.id)).length));
     getRoutines().then((data) => setRoutineCount(data.length));
   }, []);
 
@@ -287,7 +288,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
       <div className="text-center mt-4"><span className="text-[10px] text-text-faint">ONYX v2.0.0</span></div>
 
       {profileOpen && <ProfileSheet onClose={() => setProfileOpen(false)} profile={profile} setProfile={setProfile} />}
-      {customExOpen && <CustomExercisesSheet onClose={() => { setCustomExOpen(false); getExercises().then((data) => setExerciseCount(data.filter((ex) => !String(ex.id).startsWith('ex_')).length)); }} />}
+      {customExOpen && <CustomExercisesSheet onClose={() => { setCustomExOpen(false); getExercises().then((data) => setExerciseCount(data.filter((ex) => isCustomExerciseId(ex.id)).length)); }} />}
       {exportOpen && <ExportDataSheet onClose={() => setExportOpen(false)} profile={profile} />}
       {barWeightOpen && (
         <BottomSheet isOpen onClose={() => setBarWeightOpen(false)} title="Default Bar Weight">
@@ -741,8 +742,7 @@ function CustomExercisesSheet({ onClose }: { onClose: () => void }) {
     });
   };
 
-  const isCustom = (id: string | number) => !String(id).startsWith('ex_');
-  const customExercises = exercises.filter((ex) => isCustom(ex.id));
+  const customExercises = exercises.filter((ex) => isCustomExerciseId(ex.id));
 
   return (
     <BottomSheet isOpen onClose={onClose} title="Custom Exercises" scrollable>
