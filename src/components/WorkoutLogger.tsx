@@ -3,6 +3,8 @@ import confetti from 'canvas-confetti';
 import { getExercises, addLog, addCardioLog, getLogs } from '../dataManager';
 import ConfirmModal from './ConfirmModal';
 import PlateCalculator from './PlateCalculator';
+import ExerciseFormSheet from './ExerciseFormSheet';
+import { canShowForm } from '../lib/exercise3d/catalogMap';
 import MicroLabel from './ui/MicroLabel';
 import SegmentedToggle from './ui/SegmentedToggle';
 import Pill from './ui/Pill';
@@ -37,6 +39,7 @@ const CARDIO_TYPES = ['Run', 'Walk', 'Cycle', 'Treadmill', 'Stairmaster', 'Rowin
 export default function WorkoutLogger() {
   const [mode, setMode] = useState<LogMode>('lifting');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [modalConfig, setModalConfig] = useState<ModalConfig>({ isOpen: false, title: '', message: '', onConfirm: () => {}, isDestructive: false });
   const [weightUnit, setWeightUnit] = useState('lbs');
   const [distUnit, setDistUnit] = useState('mi');
@@ -154,6 +157,7 @@ export default function WorkoutLogger() {
   };
 
   const handleClearExercise = () => {
+    setFormOpen(false);
     setExerciseId('');
     setSets([{ weight: '', reps: '' }]);
   };
@@ -240,6 +244,9 @@ export default function WorkoutLogger() {
       <ConfirmModal isOpen={modalConfig.isOpen} title={modalConfig.title} message={modalConfig.message} onConfirm={modalConfig.onConfirm} onClose={() => setModalConfig({ ...modalConfig, isOpen: false })} isDestructive={modalConfig.isDestructive} />
 
       <PlateCalculator isOpen={showCalc} onClose={() => setShowCalc(false)} initialWeight={calcInitWeight} unit={weightUnit} />
+      {selectedExercise && canShowForm(selectedExercise.name) && (
+        <ExerciseFormSheet isOpen={formOpen} onClose={() => setFormOpen(false)} exerciseName={selectedExercise.name} />
+      )}
 
       <h1 className="font-display font-bold italic text-2xl uppercase text-white mt-1.5 mb-3.5">Log Workout</h1>
 
@@ -264,7 +271,12 @@ export default function WorkoutLogger() {
             {selectedExercise ? (
               <div className="flex justify-between items-center mb-2.5">
                 <span className="font-bold text-[15px] text-white">{selectedExercise.name}</span>
-                <button onClick={handleClearExercise} className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer p-0">Change</button>
+                <div className="flex items-center gap-1">
+                  {canShowForm(selectedExercise.name) && (
+                    <button onClick={() => setFormOpen(true)} aria-label={`Show form for ${selectedExercise.name}`} className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer min-h-[44px] px-2">Show form</button>
+                  )}
+                  <button onClick={handleClearExercise} className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer min-h-[44px] px-2">Change</button>
+                </div>
               </div>
             ) : (
               <>
