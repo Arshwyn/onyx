@@ -18,6 +18,8 @@ import MicroLabel from './ui/MicroLabel';
 import Pill from './ui/Pill';
 import ToggleSwitch from './ui/ToggleSwitch';
 import BottomSheet from './ui/BottomSheet';
+import { clearFormCache } from '../lib/exercise3d/formCache';
+import { emitError, emitInfo } from '../lib/toastBus';
 import { BAR_OPTIONS_LBS, BAR_OPTIONS_KG } from '../lib/plateOptions';
 import { getMechanicRepDefaults, type MechanicRepDefaults, type MechanicRepRange } from '../lib/mechanicDefaults';
 import type { Exercise } from '../types';
@@ -207,6 +209,15 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
     window.dispatchEvent(new Event('storage'));
   };
 
+  const handleClearFormCache = async () => {
+    try {
+      await clearFormCache();
+      emitInfo('Cached forms cleared');
+    } catch {
+      emitError('Could not clear cached forms');
+    }
+  };
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
   };
@@ -267,6 +278,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
         <NavRow label="Custom Exercises" subLabel={exerciseCount === null ? '' : `${exerciseCount} exercise${exerciseCount === 1 ? '' : 's'}`} onClick={() => setCustomExOpen(true)} />
         <NavRow label="Manage Routines" subLabel={routineCount === null ? '' : `${routineCount} routine${routineCount === 1 ? '' : 's'}`} onClick={() => setRoutinesOpen(true)} />
         <NavRow label="Export All Data" subLabel="Download a JSON backup" onClick={() => setExportOpen(true)} />
+        <NavRow label="Clear Cached Forms" subLabel="Free storage used by 3D forms you viewed" onClick={handleClearFormCache} />
       </div>
 
       <button onClick={handleLogout} className="w-full py-3.5 rounded-card border border-danger-border text-danger bg-danger-bg font-bold uppercase tracking-widest text-xs hover:bg-danger/10 transition">
