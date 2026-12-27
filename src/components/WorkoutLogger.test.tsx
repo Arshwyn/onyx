@@ -30,6 +30,8 @@ const EXERCISES = [
   { id: '1', name: 'Barbell Bench Press', category: 'Chest' },
   { id: '2', name: 'Barbell Row', category: 'Back' },
   { id: '3', name: 'Back Squat', category: 'Legs' },
+  { id: '4', name: 'Plank', category: 'Core' },
+  { id: '5', name: 'Lat Pull Down', category: 'Back' },
 ];
 
 beforeEach(() => {
@@ -152,5 +154,30 @@ describe('WorkoutLogger cardio logging', () => {
 
     await waitFor(() => expect(addCardioLog).toHaveBeenCalledWith(expect.any(String), 'Cycle', '30', '8.4'));
     expect(await screen.findByText('Cardio logged ✓')).toBeInTheDocument();
+  });
+});
+
+describe('WorkoutLogger Show form button', () => {
+  async function select(name: string) {
+    render(<WorkoutLogger />);
+    await waitFor(() => expect(getExercises).toHaveBeenCalled());
+    fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: name } });
+    fireEvent.click(await screen.findByText(name));
+  }
+
+  it('is shown for a mapped exercise and opens the sheet', async () => {
+    await select('Lat Pull Down');
+    fireEvent.click(screen.getByRole('button', { name: 'Show form for Lat Pull Down' }));
+    expect(await screen.findByRole('dialog', { name: 'Lat Pull Down form' })).toBeInTheDocument();
+  });
+
+  it('is shown for Barbell Bench Press', async () => {
+    await select('Barbell Bench Press');
+    expect(screen.getByRole('button', { name: 'Show form for Barbell Bench Press' })).toBeInTheDocument();
+  });
+
+  it('is absent for an unmapped exercise', async () => {
+    await select('Plank');
+    expect(screen.queryByRole('button', { name: /Show form/ })).not.toBeInTheDocument();
   });
 });
