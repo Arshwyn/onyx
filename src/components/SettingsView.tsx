@@ -10,7 +10,8 @@ import {
   getLogs,
   getCardioLogs,
   getBodyWeights,
-  getCircumferences
+  getCircumferences,
+  getMergeSupport
 } from '../dataManager';
 import ConfirmModal from './ConfirmModal';
 import Card from './ui/Card';
@@ -30,6 +31,7 @@ import type { Exercise } from '../types';
 // the split point since RoutineManager is no longer its own route (see
 // "Manage Routines" below).
 const RoutineManager = lazy(() => import('./RoutineManager'));
+const MergeReviewSheet = lazy(() => import('./MergeReviewSheet'));
 
 interface ModalConfig {
   isOpen: boolean;
@@ -116,6 +118,9 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [customExOpen, setCustomExOpen] = useState(false);
+  // Shown only once the master-list migrations are applied (see getMergeSupport).
+  const [mergeAvailable, setMergeAvailable] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [routinesOpen, setRoutinesOpen] = useState(false);
   const [barWeightOpen, setBarWeightOpen] = useState(false);
@@ -163,6 +168,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
 
     getExercises().then((data) => setExerciseCount(data.filter((ex) => isCustomExerciseId(ex.id)).length));
     getRoutines().then((data) => setRoutineCount(data.length));
+    getMergeSupport().then(setMergeAvailable);
   }, []);
 
   const handleUpdateSetting = (value, storageKey, dbKey) => {
@@ -277,6 +283,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
       <div className="bg-surface border border-border rounded-card overflow-hidden divide-y divide-border mb-3.5">
         <NavRow label="Default Bar Weight" subLabel={`${activeBarWeight} ${weightUnit}`} onClick={() => setBarWeightOpen(true)} />
         <NavRow label="Custom Exercises" subLabel={exerciseCount === null ? '' : `${exerciseCount} exercise${exerciseCount === 1 ? '' : 's'}`} onClick={() => setCustomExOpen(true)} />
+        {mergeAvailable && <NavRow label="Review Matches" subLabel="Merge custom exercises into the library list" onClick={() => setMergeOpen(true)} />}
         <NavRow label="Manage Routines" subLabel={routineCount === null ? '' : `${routineCount} routine${routineCount === 1 ? '' : 's'}`} onClick={() => setRoutinesOpen(true)} />
         <NavRow label="Export All Data" subLabel="Download a JSON backup" onClick={() => setExportOpen(true)} />
         <NavRow label="Clear Cached Forms" subLabel="Free storage used by 3D forms you viewed" onClick={handleClearFormCache} />
@@ -289,6 +296,14 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
 
       {profileOpen && <ProfileSheet onClose={() => setProfileOpen(false)} profile={profile} setProfile={setProfile} />}
       {customExOpen && <CustomExercisesSheet onClose={() => { setCustomExOpen(false); getExercises().then((data) => setExerciseCount(data.filter((ex) => isCustomExerciseId(ex.id)).length)); }} />}
+      {mergeOpen && (
+        <Suspense fallback={null}>
+          <MergeReviewSheet
+            onClose={() => setMergeOpen(false)}
+            onChanged={() => getExercises().then((data) => setExerciseCount(data.filter((ex) => isCustomExerciseId(ex.id)).length))}
+          />
+        </Suspense>
+      )}
       {exportOpen && <ExportDataSheet onClose={() => setExportOpen(false)} profile={profile} />}
       {barWeightOpen && (
         <BottomSheet isOpen onClose={() => setBarWeightOpen(false)} title="Default Bar Weight">
