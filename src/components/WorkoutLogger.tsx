@@ -4,6 +4,7 @@ import { getExercises, addLog, addCardioLog, getLogs } from '../dataManager';
 import ConfirmModal from './ConfirmModal';
 import PlateCalculator from './PlateCalculator';
 import ExerciseFormSheet from './ExerciseFormSheet';
+import ShowFormButton from './ShowFormButton';
 import { canShowForm } from '../lib/exercise3d/catalogMap';
 import MicroLabel from './ui/MicroLabel';
 import SegmentedToggle from './ui/SegmentedToggle';
@@ -273,7 +274,7 @@ export default function WorkoutLogger() {
                 <span className="font-bold text-[15px] text-white">{selectedExercise.name}</span>
                 <div className="flex items-center gap-1">
                   {canShowForm(selectedExercise.name) && (
-                    <button onClick={() => setFormOpen(true)} aria-label={`Show form for ${selectedExercise.name}`} className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer min-h-[44px] px-2">Show form</button>
+                    <ShowFormButton exerciseName={selectedExercise.name} onOpen={() => setFormOpen(true)} />
                   )}
                   <button onClick={handleClearExercise} className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer min-h-[44px] px-2">Change</button>
                 </div>
