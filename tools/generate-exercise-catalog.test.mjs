@@ -6,10 +6,12 @@ import {
   deriveGroup,
   deriveMechanic,
   normalizeName,
+  renderMasterListMigration,
   renderSeedSql,
   serializeCatalog,
   validateOverrides,
 } from './exercise-catalog-lib.mjs'
+import { readFileSync } from 'node:fs'
 import raw from './fixtures/catalog.sample.json'
 import { normalizeExerciseName } from '../src/lib/exercise3d/catalogIndex'
 
@@ -97,5 +99,52 @@ describe('renderSeedSql', () => {
     expect(sql).toContain("array['lat pull down', 'pulldown machine']::text[]")
     expect(sql).toContain('on conflict (id) do nothing;')
     expect(renderSeedSql(catalog, overrides)).toBe(sql)
+  })
+})
+
+describe('renderSeedSql options', () => {
+  it('can target a staging table without the conflict clause', () => {
+    const catalog = buildCatalog(raw, meta)
+    const sql = renderSeedSql(catalog, {}, { target: '_stage', onConflict: false })
+    expect(sql).toContain('insert into _stage (id, name')
+    expect(sql).not.toContain('on conflict')
+    expect(sql.trimEnd().endsWith(');')).toBe(true)
+  })
+})
+
+describe('master list migration (migration A)', () => {
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const head = read('./sql/master-list.head.sql')
+  const tail = read('./sql/master-list.tail.sql')
+  const committed = read('../supabase/migrations/202612280000_master_exercise_list.sql')
+  const catalog = JSON.parse(read('../src/lib/exercise3d/catalog.generated.json'))
+  const overrides = JSON.parse(read('../src/lib/exercise3d/exercise-overrides.json'))
+
+  it('the committed file is exactly what the generator produces from the committed catalog', () => {
+    expect(renderMasterListMigration(catalog, overrides, head, tail)).toBe(committed)
+  })
+
+  it('stages one row per library exercise, 680 in total', () => {
+    expect(catalog.exercises).toHaveLength(680)
+    expect(committed.match(/^ {2}\('lib_/gm)).toHaveLength(680)
+  })
+
+  it('is additive: no delete, drop, truncate, grant, revoke on public tables or policy changes', () => {
+    const code = committed.replace(/^--.*$/gm, '').replace(/'(?:[^']|'')*'/g, "''").replace(/on commit drop/g, '')
+    expect(code).not.toMatch(/\b(delete|truncate|drop|grant|create policy|alter policy|disable row level security)\b/i)
+    // Only the backup schema gets revoke statements.
+    for (const m of code.matchAll(/\brevoke\b[^;]*;/gi)) expect(m[0]).toMatch(/onyx_backup/)
+    expect((code.match(/\bbegin;/g) ?? []).length).toBe(1)
+    expect((code.match(/\bcommit;/g) ?? []).length).toBe(1)
+  })
+
+  it('never updates existing names, categories or mechanics', () => {
+    const update = committed.slice(committed.indexOf('update public.global_exercises'), committed.indexOf('-- 5.'))
+    expect(update).not.toMatch(/\b(name|category|mechanic)\s*=/)
+    expect(update).toMatch(/library_id\s*=/)
+  })
+
+  it('renders deterministically', () => {
+    expect(renderMasterListMigration(catalog, overrides, head, tail)).toBe(renderMasterListMigration(catalog, overrides, head, tail))
   })
 })
