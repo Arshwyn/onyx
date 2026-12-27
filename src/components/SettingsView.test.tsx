@@ -13,6 +13,7 @@ import {
   getCardioLogs as _getCardioLogs,
   getBodyWeights as _getBodyWeights,
   getCircumferences as _getCircumferences,
+  getMergeSupport as _getMergeSupport,
 } from '../dataManager';
 import { supabase } from '../supabaseClient';
 
@@ -26,6 +27,7 @@ const getLogs = vi.mocked(_getLogs);
 const getCardioLogs = vi.mocked(_getCardioLogs);
 const getBodyWeights = vi.mocked(_getBodyWeights);
 const getCircumferences = vi.mocked(_getCircumferences);
+const getMergeSupport = vi.mocked(_getMergeSupport);
 
 // RoutineManager is rendered for real (not mocked) now that "Manage Routines"
 // opens it in place rather than navigating to a separate route -- it shares
@@ -44,6 +46,12 @@ vi.mock('../dataManager', () => ({
   getCardioLogs: vi.fn(),
   getBodyWeights: vi.fn(),
   getCircumferences: vi.fn(),
+  getMergeSupport: vi.fn(),
+  getMerges: vi.fn(),
+  getMergeRows: vi.fn(),
+  mergeCustomExercise: vi.fn(),
+  unmergeCustomExercise: vi.fn(),
+  invalidateExerciseCaches: vi.fn(),
 }));
 
 vi.mock('../supabaseClient', () => ({
@@ -83,6 +91,7 @@ beforeEach(() => {
   getCardioLogs.mockResolvedValue([] as never);
   getBodyWeights.mockResolvedValue([] as never);
   getCircumferences.mockResolvedValue([] as never);
+  getMergeSupport.mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -116,6 +125,39 @@ describe('SettingsView', () => {
     expect(del).toHaveBeenCalledWith('exercise-3d-data');
     window.removeEventListener('onyx-toast', onToast);
     vi.unstubAllGlobals();
+  });
+
+  it('hides Review Matches until the master-list migrations are applied', async () => {
+    render(<SettingsView resetTrigger={0} />);
+    await screen.findByText('lifter@example.com');
+    await screen.findByText('1 exercise');
+
+    expect(getMergeSupport).toHaveBeenCalled();
+    expect(screen.queryByText('Review Matches')).not.toBeInTheDocument();
+  });
+
+  it('shows Review Matches once the migrations are applied and opens the review sheet', async () => {
+    const user = userEvent.setup();
+    getMergeSupport.mockResolvedValue(true);
+    const dm = await import('../dataManager');
+    vi.mocked(dm.getMerges).mockResolvedValue([]);
+    vi.mocked(dm.getMergeRows).mockResolvedValue({ logs: [], routines: [] });
+    render(<SettingsView resetTrigger={0} />);
+
+    await user.click(await screen.findByRole('button', { name: /Review Matches/ }));
+
+    expect(await screen.findByRole('dialog', { name: 'Review Matches' })).toBeInTheDocument();
+  });
+
+  it('counts only custom exercises, not library rows, in the Custom Exercises row', async () => {
+    getExercises.mockResolvedValue([
+      { id: 'ex_1', name: 'Back Squat' },
+      { id: 'lib_push-up', name: 'Push-Up', library_id: 'push-up' },
+      { id: '5', name: 'My Curl' },
+    ] as never);
+    render(<SettingsView resetTrigger={0} />);
+
+    expect(await screen.findByText('1 exercise')).toBeInTheDocument();
   });
 
   it('flips a unit and persists it to localStorage + Supabase', async () => {
