@@ -41,6 +41,7 @@ import {
   mergeCustomExercise,
   unmergeCustomExercise,
   invalidateExerciseCaches,
+  getMergedCustoms,
 } from './dataManager';
 
 // The mocked module (see vi.mock above) doesn't share Supabase's real client
@@ -938,5 +939,24 @@ describe('getMergeRows', () => {
   it('does not query when there is nothing to look up', async () => {
     expect(await getMergeRows([])).toEqual({ logs: [], routines: [] });
     expect(mockSupabase.from).not.toHaveBeenCalled();
+  });
+});
+
+describe('getMergedCustoms', () => {
+  it('returns only customs with a library_id, ids as strings', async () => {
+    mockSupabase.from.mockImplementation(() => makeBuilder({
+      data: [{ id: 5, name: 'Pullups', library_id: 'pull-up' }, { id: 6, name: 'Sled Push', library_id: null }],
+      error: null,
+    }));
+    expect(await getMergedCustoms()).toEqual([{ id: '5', name: 'Pullups', library_id: 'pull-up' }]);
+    expect(mockSupabase.from).toHaveBeenCalledWith('custom_exercises');
+  });
+
+  it('is empty, and silent, before the migration (column missing) or when the request throws', async () => {
+    mockSupabase.from.mockImplementation(() => makeBuilder({ data: null, error: { code: '42703', message: 'no column' } }));
+    expect(await getMergedCustoms()).toEqual([]);
+    mockSupabase.from.mockImplementation(() => { throw new Error('offline'); });
+    expect(await getMergedCustoms()).toEqual([]);
+    expect(emitError).not.toHaveBeenCalled();
   });
 });

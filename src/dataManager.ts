@@ -899,3 +899,27 @@ export const invalidateExerciseCaches = (): void => {
         // best effort
     }
 };
+
+export interface MergedCustom {
+    id: string;
+    name: string;
+    library_id: string;
+}
+
+/**
+ * The user's custom exercises that were merged into a library exercise (hidden
+ * from the list), so the picker can say "merged from ..." and map an old
+ * logged id to its library exercise. Empty before the merge migration is
+ * applied or when the request fails: both are fine, the picker just shows less.
+ */
+export const getMergedCustoms = async (): Promise<MergedCustom[]> => {
+    try {
+        const { data, error } = await supabase.from('custom_exercises').select('id, name, library_id');
+        if (error || !data) return [];
+        return (data as { id: string | number; name: string; library_id?: string | null }[])
+            .filter((c) => c.library_id)
+            .map((c) => ({ id: String(c.id), name: c.name, library_id: c.library_id as string }));
+    } catch {
+        return [];
+    }
+};
