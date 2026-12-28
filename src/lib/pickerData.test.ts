@@ -29,7 +29,14 @@ describe('loadPickerExtras', () => {
     expect(recents.map((e) => e.name)).toEqual(['Sled Push', 'Squat']);
   });
 
-  it('keeps four, skipping exercises that no longer exist', async () => {
+  it('returns every candidate beyond four so the picker can trim after excluding', async () => {
+    const many = Array.from({ length: 8 }, (_, i) => ex(`e${i}`, `Move ${i}`));
+    logsMock.mockResolvedValue(many.map((m, i) => log(i + 1, `2026-12-${String(20 - i).padStart(2, '0')}`, m.id)));
+    const { recents } = await loadPickerExtras(many);
+    expect(recents.map((e) => e.id)).toEqual(many.map((m) => m.id));
+  });
+
+  it('skips exercises that no longer exist', async () => {
     logsMock.mockResolvedValue([
       log(1, '2026-12-06', 'gone'), log(2, '2026-12-05', 'ex_1'), log(3, '2026-12-04', '7'),
       log(4, '2026-12-03', 'lib_row'), log(5, '2026-12-02', 'lib_pull-up'), log(6, '2026-12-01', 'ex_1'),

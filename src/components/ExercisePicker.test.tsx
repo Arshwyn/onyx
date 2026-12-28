@@ -171,6 +171,18 @@ describe('ExercisePicker', () => {
       expect(screen.queryByRole('region', { name: 'Recent exercises' })).not.toBeInTheDocument();
     });
 
+    it('shows four recents, topping up from further candidates when some are excluded', async () => {
+      const many = Array.from({ length: 8 }, (_, i) => ex(`lib_m${i}`, `Move ${i}`, { muscle_group: 'Chest' }));
+      extrasMock.mockResolvedValue({ recents: many, mergedFrom: new Map() });
+      const { unmount } = renderPicker({ exercises: many });
+      let section = await screen.findByRole('region', { name: 'Recent exercises' });
+      expect(within(section).getAllByRole('listitem').map((li) => li.textContent?.slice(0, 6))).toEqual(['Move 0', 'Move 1', 'Move 2', 'Move 3']);
+      unmount();
+      renderPicker({ exercises: many, excludeIds: ['lib_m1', 'lib_m3'] });
+      section = await screen.findByRole('region', { name: 'Recent exercises' });
+      expect(within(section).getAllByRole('listitem').map((li) => li.textContent?.slice(0, 6))).toEqual(['Move 0', 'Move 2', 'Move 4', 'Move 5']);
+    });
+
     it('omits the section when there are none, and leaves out excluded exercises', async () => {
       extrasMock.mockResolvedValue({ recents: [SMALL[3]], mergedFrom: new Map() });
       renderPicker({ excludeIds: ['lib_rdl'] });

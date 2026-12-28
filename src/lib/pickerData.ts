@@ -8,11 +8,12 @@ import type { Exercise } from '../types';
 import { recentExerciseIds, recentExercises } from './exercisePicker';
 
 const RECENT_CACHE_KEY = RECENT_EXERCISE_IDS_CACHE_KEY;
-/** Candidate ids kept beyond the 4 shown, so deleted exercises can be skipped. */
+/** Candidate recents returned; the picker shows the first RECENT_COUNT that are not excluded. */
 const CANDIDATES = 12;
 const LOG_WINDOW = 60;
 
 export interface PickerExtras {
+  /** Up to CANDIDATES, newest first; the picker trims to RECENT_COUNT after its own filtering. */
   recents: Exercise[];
   /** library_id -> names of the customs merged into that library exercise. */
   mergedFrom: Map<string, string[]>;
@@ -48,7 +49,7 @@ export async function loadPickerExtras(exercises: readonly Exercise[]): Promise<
   try {
     logs = await getRecentLogs(LOG_WINDOW);
   } catch {
-    return { recents: recentExercises(readIds(), exercises), mergedFrom };
+    return { recents: recentExercises(readIds(), exercises, CANDIDATES), mergedFrom };
   }
 
   const merged = await getMergedCustoms();
@@ -67,5 +68,5 @@ export async function loadPickerExtras(exercises: readonly Exercise[]): Promise<
     return lib ? (byLibrary.get(lib) ?? null) : null;
   });
   writeIds(ids);
-  return { recents: recentExercises(ids, exercises), mergedFrom };
+  return { recents: recentExercises(ids, exercises, CANDIDATES), mergedFrom };
 }
