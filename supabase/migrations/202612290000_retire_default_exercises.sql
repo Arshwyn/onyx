@@ -14,13 +14,13 @@
 --
 -- How a default maps to its library exercise:
 --   * an ex_* row that already has a library_id (set by A's back-fill) maps to
---     that library_id; its row has no lib_ twin, so it is RENAMED to
---     lib_<library-id> (mode 'rename');
+--     that library_id, which must equal the expected target in the table below; its
+--     row has no lib_ twin, so it is RENAMED to lib_<library-id> (mode 'rename');
 --   * an ex_* row without a library_id (A could not match its short name) maps
---     through the explicit table below, after checking its name; its lib_ row
---     already exists, so the ex_* row is DELETED (mode 'delete');
---   * any other ex_* row, a name that does not match, a target outside the 15
---     library exercises seeded below, or two ex_* rows with one target stops the
+--     through the same table, after checking its name; its lib_ row already
+--     exists, so the ex_* row is DELETED (mode 'delete');
+--   * any other ex_* row, a name that does not match, a library_id that differs
+--     from the expected target, or two ex_* rows with one target stops the
 --     migration with nothing changed.
 -- In both modes the lib_ row ends with the name, category, mechanic, equipment,
 -- muscle group and aliases of the current catalog (the seed below; a test keeps it
@@ -250,18 +250,27 @@ insert into _retire_seed (id, name, category, mechanic, library_id, equipment, m
   ('lib_pull-ups', 'Pull Ups', 'Back', 'compound', 'pull-ups', 'Bodyweight', 'Back', array['pull up', 'pullups']::text[]),
   ('lib_seated-leg-curl', 'Seated Leg Curl', 'Hamstrings', 'isolation', 'seated-leg-curl', 'Bodyweight', 'Hamstrings', array['leg curl']::text[]);
 
--- Defaults whose short name A could not match: id, expected name, library target.
+-- The expected mapping of the 15 defaults: id, name, library target. For a row A
+-- already back-filled, its library_id must equal the target here; for a row A could
+-- not match (no library_id) its name must match and this table gives the target.
 create temp table _explicit_map (
   ex_id text primary key,
   ex_name text not null,
   library_id text not null
 ) on commit drop;
 insert into _explicit_map (ex_id, ex_name, library_id) values
+  ('ex_1', 'Squat', 'barbell-squat'),
+  ('ex_2', 'Bench Press', 'barbell-bench-press'),
+  ('ex_3', 'Deadlift', 'barbell-deadlift'),
+  ('ex_4', 'Overhead Press', 'barbell-overhead-press'),
   ('ex_5', 'Dumbbell Row', 'dumbbell-row-unilateral'),
   ('ex_6', 'Lunges', 'dumbbell-alternating-forward-lunge'),
   ('ex_7', 'Pull Up', 'pull-ups'),
+  ('ex_8', 'Dips', 'parallel-bar-dips'),
+  ('ex_9', 'Lateral Raise', 'dumbbell-lateral-raise'),
   ('ex_10', 'Bicep Curl', 'dumbbell-curl'),
   ('ex_11', 'Tricep Extension', 'cable-rope-pushdown'),
+  ('ex_12', 'Leg Press', 'machine-leg-press'),
   ('ex_13', 'Leg Curl', 'seated-leg-curl'),
   ('ex_14', 'Calf Raise', 'machine-seated-calf-raise'),
   ('ex_15', 'Face Pull', 'cable-rope-face-pulls');
