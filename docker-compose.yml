@@ -16,6 +16,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    # Caps the process count (stops a fork bomb); nginx needs well under 20.
+    pids_limit: 100
+    # Bounds a leak; typical use is a few tens of MB, the 64m tmpfs counts toward it.
+    mem_limit: 128m
     volumes:
       # Full 3D exercise data, filled by tools/fetch-exercise-data.mjs (see the
       # README). Read-only; mounted beside the baked v1 fallback, never over it.

@@ -272,6 +272,7 @@ The runtime is hardened:
 - nginx runs as the unprivileged `nginx` user (uid/gid 101), not root.
 - The root filesystem is read-only (`read_only: true`); `/tmp` is a tmpfs capped at 64m and holds the pid file and nginx temp paths.
 - All Linux capabilities are dropped (`cap_drop: [ALL]`) and `no-new-privileges` is set.
+- The container is capped at 100 processes (`pids_limit: 100`) and 128 MB of memory (`mem_limit: 128m`).
 - `GET /healthz` returns `200` and backs the image `HEALTHCHECK`.
 - The listener is IPv4 only: the official nginx entrypoint's IPv6 auto-listen step cannot edit config on a read-only filesystem.
 - Every response carries security headers (see [Response headers](#response-headers)).
