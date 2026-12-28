@@ -49,6 +49,15 @@ export default {
         card: '12px',
         pill: '999px',
       },
+      keyframes: {
+        'fade-in': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in 150ms ease-out',
+      },
       boxShadow: {
         menu: '0 12px 30px rgba(0,0,0,0.5)',
         fab: '0 8px 20px rgba(0,0,0,0.4)',
@@ -56,5 +65,14 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Honour reduced-motion for the fade-in only (not a global rule).
+    function ({ addBase }) {
+      addBase({
+        '@media (prefers-reduced-motion: reduce)': {
+          '.animate-fade-in': { animation: 'none' },
+        },
+      })
+    },
+  ],
 }
