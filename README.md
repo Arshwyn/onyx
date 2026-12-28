@@ -130,6 +130,16 @@ Rollback: `supabase/rollbacks/202612290000_retire_default_exercises.down.sql`, b
 
 Offline writes and merges: a log or routine queued offline under a custom id that has been merged by the time it is replayed is sent under the library exercise's id (`src/lib/mergedExerciseIds.ts`; where a routine already holds that exercise, the hidden custom entry is left out of the replayed save). Known limits: a log re-pointed this way is not in the merge ledger, so undoing the merge leaves it on the library exercise. `onyx-mcp` keeps working after C (its preference for `ex_*` rows simply never applies any more); an assistant that still holds an old `ex_*` id from earlier in a conversation would log under it, which the optional second run of C re-points. Optional follow-ups there, in its own repo and not required: query, `muscle_group`, `equipment` and `limit` parameters on `get_exercises` (the full list is large for one tool call), and `log_lift` resolving a merged custom id through `custom_exercises.library_id` so an assistant working from stale context does not split history.
 
+##### Library id and master list restrictions
+
+`supabase/migrations/202612310000_restrict_library_writes.sql` (run after A and B, by the project owner) makes `custom_exercises.library_id` accept only NULL or a `library_id` of the master list (a trigger), and revokes INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER on `global_exercises` from `authenticated` and `anon` (SELECT stays). It changes no rows, stops without changing anything if an existing `library_id` is unknown, and is safe to run again. Back up the database first; deploy order with the app image does not matter. Rollback: `supabase/rollbacks/202612310000_restrict_library_writes.down.sql` (roll this one back before A or B; the removed grants were recorded in `onyx_backup` and are restored).
+
+```sql
+select has_table_privilege('authenticated', 'public.global_exercises', 'INSERT, UPDATE, DELETE');  -- false
+select has_table_privilege('authenticated', 'public.global_exercises', 'SELECT');                  -- true
+select tgname from pg_trigger where tgrelid = 'public.custom_exercises'::regclass and not tgisinternal;  -- custom_exercises_library_id_check
+```
+
 #### Example SQL
 
 Generic, placeholder-only example for one table (`example_table`, with a `user_id uuid` column). Repeat the pattern for each user-owned table, adjusting the privileges per the table above.
