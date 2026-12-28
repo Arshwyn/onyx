@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import ExerciseFormSheet from './ExerciseFormSheet';
@@ -7,6 +8,7 @@ const h = vi.hoisted(() => ({
   instances: [] as any[],
   load: vi.fn(),
   throwOnCreate: false,
+  loadedBy: [] as any[],
 }));
 
 vi.mock('../lib/exercise3d/player', () => ({
@@ -20,7 +22,10 @@ vi.mock('../lib/exercise3d/player', () => ({
     seek = vi.fn((f: number) => { this.frame = f; });
     compare = vi.fn();
     dispose = vi.fn();
-    load = (...args: unknown[]) => h.load(...args);
+    load = (...args: unknown[]) => {
+      h.loadedBy.push(this);
+      return h.load(...args);
+    };
     constructor() {
       if (h.throwOnCreate) throw new Error('no webgl');
       h.instances.push(this);
@@ -36,6 +41,7 @@ function open(name = 'Bench Press') {
 
 beforeEach(() => {
   h.instances.length = 0;
+  h.loadedBy.length = 0;
   h.throwOnCreate = false;
   h.load.mockReset();
   h.load.mockResolvedValue(true);
@@ -117,6 +123,25 @@ describe('ExerciseFormSheet', () => {
     h.throwOnCreate = true;
     open();
     expect(await screen.findByText(/WebGL is off/)).toBeInTheDocument();
+  });
+
+  it('keeps a live player after a StrictMode double mount', async () => {
+    const lose = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      getExtension: () => ({ loseContext: lose }),
+    } as never);
+    render(
+      <StrictMode>
+        <ExerciseFormSheet isOpen onClose={vi.fn()} exerciseName="Bench Press" />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled());
+    expect(h.instances).toHaveLength(2);
+    expect(h.instances[0].dispose).toHaveBeenCalled();
+    expect(h.instances[1].dispose).not.toHaveBeenCalled();
+    expect(h.loadedBy.at(-1)).toBe(h.instances[1]);
+    // The reused canvas keeps its WebGL context.
+    expect(lose).not.toHaveBeenCalled();
   });
 
   it('disposes the player when the sheet closes', async () => {
