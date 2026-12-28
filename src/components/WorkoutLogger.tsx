@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import confetti from 'canvas-confetti';
+import { fireMaxConfetti } from '../lib/prConfetti';
 import { getExercises, addExercise, addLog, addCardioLog, getLogs } from '../dataManager';
 import ConfirmModal from './ConfirmModal';
 import PlateCalculator from './PlateCalculator';
@@ -205,15 +205,7 @@ export default function WorkoutLogger() {
       const oldMax = personalRecords[exerciseId] || 0;
 
       if (currentMax > oldMax && oldMax > 0) {
-        const confettiEnabled = localStorage.getItem('onyx_show_confetti') !== 'false';
-        if (confettiEnabled) {
-          confetti({
-            particleCount: 150,
-            spread: 70,
-            origin: { y: 0.6 },
-            colors: ['#22c55e', '#ffffff', '#fbbf24']
-          });
-        }
+        fireMaxConfetti();
       }
 
       await addLog(date, exerciseId, validSets);

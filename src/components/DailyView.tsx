@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import confetti from 'canvas-confetti';
+import { fireMaxConfetti } from '../lib/prConfetti';
 import {
   getRoutines, getExercises, addLog, updateLog, deleteLog, getExerciseStats,
   getDailyViewBundle, getCardioLogsByDate, getLastSessionSets,
@@ -626,10 +626,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
     validSets.forEach(s => { const w = parseFloat(String(s.weight)); if (w > newMax) newMax = w; });
 
     if (newMax > previousMax && previousMax > 0) {
-        const confettiEnabled = localStorage.getItem('onyx_show_confetti') !== 'false';
-        if (confettiEnabled) {
-            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#22c55e', '#ffffff', '#fbbf24'] });
-        }
+        fireMaxConfetti();
         setPrHitIds(prev => prev.includes(strId) ? prev : [...prev, strId]);
     }
 
