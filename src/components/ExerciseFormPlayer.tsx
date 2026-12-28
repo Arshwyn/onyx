@@ -68,6 +68,8 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
         onFrame: (f) => setFrame(f),
       });
     } catch {
+      // Player creation is an external-system call, so the failure is reported from the effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStatus('nowebgl');
     }
     return () => {
