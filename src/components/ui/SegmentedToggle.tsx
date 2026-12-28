@@ -1,4 +1,5 @@
 import React from 'react';
+import { palette } from '../../lib/palette';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -19,7 +20,7 @@ interface SegmentedToggleProps<T extends string> {
 
 export default function SegmentedToggle<T extends string>({ options, value, onChange, className = '' }: SegmentedToggleProps<T>) {
   return (
-    <div className={`flex bg-[#18181b] border border-border-input rounded-lg p-1 gap-1 ${className}`}>
+    <div className={`flex bg-surface-raised border border-border-input rounded-lg p-1 gap-1 ${className}`}>
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -27,7 +28,7 @@ export default function SegmentedToggle<T extends string>({ options, value, onCh
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            style={active ? { background: opt.activeBg ?? '#27272a', color: opt.activeColor ?? '#ffffff' } : undefined}
+            style={active ? { background: opt.activeBg ?? palette.borderPill, color: opt.activeColor ?? palette.textPrimary } : undefined}
             className={`flex-1 py-2.5 text-[11px] font-extrabold uppercase tracking-wide rounded-md border-none cursor-pointer transition-colors ${active ? '' : 'bg-transparent text-text-muted'}`}
           >
             {opt.label}

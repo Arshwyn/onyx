@@ -25,8 +25,7 @@ export default function ToggleSwitch({ on, onClick, focusable = false }: ToggleS
       role="switch"
       aria-checked={on}
       tabIndex={focusable ? 0 : undefined}
-      style={{ background: on ? '#3b82f6' : '#3f3f46' }}
-      className="w-10 h-[22px] rounded-pill relative cursor-pointer shrink-0"
+      className={`w-10 h-[22px] rounded-pill relative cursor-pointer shrink-0 ${on ? 'bg-accent' : 'bg-border-subtle'}`}
     >
       <div
         style={{ left: on ? '20px' : '2px' }}
