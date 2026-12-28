@@ -116,6 +116,24 @@ export function validateOverrides(overrides, ids) {
 }
 
 /**
+ * Synonym aliases of one library exercise: the override synonyms that target
+ * its id, normalised, without its own name. Merged into the exercise's
+ * `aliases` so a custom exercise with such a name is proposed for merging.
+ */
+export function synonymAliases(entry, overrides = {}) {
+  const own = normalizeName(entry.name)
+  return Object.entries(overrides.synonyms ?? {})
+    .filter(([, id]) => id === entry.id)
+    .map(([syn]) => normalizeName(syn))
+    .filter((syn) => syn && syn !== own)
+}
+
+/** Generated aliases plus override synonyms, deduplicated and sorted. */
+export function mergedAliases(entry, overrides = {}) {
+  return [...new Set([...entry.aliases, ...synonymAliases(entry, overrides)])].sort()
+}
+
+/**
  * Builds the committed catalog from the library's catalog.json entries.
  * Deterministic: sorted by id, fixed key order, no timestamps.
  */
@@ -157,6 +175,21 @@ export function buildCatalog(raw, { commit, catalogSha256, overrides = {} }) {
     e.aliases = autoAliases(e.name).filter((a) => !nameOwner.has(a) && claims.get(a).size === 1)
   }
 
+  // Override synonyms become aliases of their target. One that is the name of
+  // another exercise, or an alias of a different one, would make a name
+  // resolve to two exercises, so it is rejected instead of silently dropped.
+  const aliasOwner = new Map()
+  for (const e of entries) for (const a of e.aliases) aliasOwner.set(a, e.id)
+  const conflicts = []
+  for (const e of entries) {
+    for (const a of synonymAliases(e, overrides)) {
+      if (nameOwner.has(a) && nameOwner.get(a) !== e.id) conflicts.push(`synonym "${a}" is the name of ${nameOwner.get(a)}, not ${e.id}`)
+      else if (aliasOwner.has(a) && aliasOwner.get(a) !== e.id) conflicts.push(`synonym "${a}" for ${e.id} is already an alias of ${aliasOwner.get(a)}`)
+    }
+  }
+  if (conflicts.length) throw new Error(`Conflicting synonyms:\n- ${conflicts.join('\n- ')}`)
+  for (const e of entries) e.aliases = mergedAliases(e, overrides)
+
   return {
     source: { repo: 'talktofit-3d-exercises', commit, catalogSha256, count: entries.length },
     exercises: entries,
@@ -178,13 +211,8 @@ const sqlStr = (s) => `'${String(s).replace(/'/g, "''")}'`
  * rows is a reviewed step in the migration, not done here.
  */
 export function renderSeedSql(catalog, overrides = {}, { target = 'public.global_exercises', onConflict = true } = {}) {
-  const extra = new Map()
-  for (const [syn, id] of Object.entries(overrides.synonyms ?? {})) {
-    if (!extra.has(id)) extra.set(id, [])
-    extra.get(id).push(syn)
-  }
   const rows = catalog.exercises.map((e) => {
-    const aliases = [...new Set([...e.aliases, ...(extra.get(e.id) ?? [])])].sort()
+    const aliases = mergedAliases(e, overrides)
     const arr = aliases.length ? `array[${aliases.map(sqlStr).join(', ')}]::text[]` : 'null'
     const muscles = e.muscles.map(([name, share]) => ({ name, share }))
     return `  (${sqlStr('lib_' + e.id)}, ${sqlStr(e.name)}, ${sqlStr(e.group)}, ${sqlStr(deriveMechanic(muscles))}, ${sqlStr(e.id)}, ${sqlStr(e.equipment)}, ${sqlStr(e.group)}, ${arr})`

@@ -9,6 +9,7 @@ import {
 } from './exerciseLibrary';
 import { isCustomExerciseId, isGlobalExerciseId } from './exerciseIds';
 import type { Exercise } from '../types';
+import catalog from './exercise3d/catalog.generated.json';
 
 // Fixtures only: ids and names are made up, shaped like the real tables.
 const globals: Exercise[] = [
@@ -179,5 +180,31 @@ describe('previewMerge', () => {
 
   it('is empty when the custom exercise has no history', () => {
     expect(previewMerge('55', 'ex_1', logs, routines)).toEqual({ logs: 0, routines: 0, skippedLogs: 0, skippedRoutines: 0 });
+  });
+});
+
+describe('proposeMerges with the generated library aliases', () => {
+  // The migration seeds these aliases on the library rows, so Review matches proposes them.
+  const lib: Exercise[] = catalog.exercises.map((e) => ({
+    id: `lib_${e.id}`,
+    name: e.name,
+    category: e.group,
+    library_id: e.id,
+    aliases: e.aliases,
+  }));
+
+  it('proposes near-miss custom names against one library exercise', () => {
+    const customs: Exercise[] = [
+      { id: '101', name: 'Deadbug', category: 'Core' },
+      { id: '102', name: 'Dumbbell Lateral Raises', category: 'Shoulders' },
+      { id: '103', name: 'Hip Thrusts Barbell', category: 'Glutes' },
+      { id: '104', name: 'Plank', category: 'Core' },
+    ];
+    const out = proposeMerges([...lib, ...customs]);
+    const byCustom = Object.fromEntries(out.map((p) => [p.custom.name, [p.target.library_id, p.via]]));
+    expect(byCustom['Deadbug']).toEqual(['dead-bug', 'alias']);
+    expect(byCustom['Dumbbell Lateral Raises']).toEqual(['dumbbell-lateral-raise', 'alias']);
+    expect(byCustom['Hip Thrusts Barbell']).toEqual(['barbell-hip-thrust', 'alias']);
+    expect(byCustom['Plank']).toBeUndefined();
   });
 });
