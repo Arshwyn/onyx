@@ -15,6 +15,7 @@ describe('fireMaxConfetti', () => {
   beforeEach(() => {
     vi.mocked(confetti).mockClear();
     localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it('fires with the shared config when the flag is unset', () => {
@@ -32,5 +33,19 @@ describe('fireMaxConfetti', () => {
     localStorage.setItem('onyx_show_confetti', 'false');
     fireMaxConfetti();
     expect(confetti).not.toHaveBeenCalled();
+  });
+
+  it('does not fire when reduced motion is requested', () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
+    fireMaxConfetti();
+    expect(confetti).not.toHaveBeenCalled();
+  });
+
+  it('fires when reduced motion is not requested', () => {
+    const matchMedia = vi.fn(() => ({ matches: false }));
+    vi.stubGlobal('matchMedia', matchMedia);
+    fireMaxConfetti();
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    expect(confetti).toHaveBeenCalledTimes(1);
   });
 });
