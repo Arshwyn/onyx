@@ -20,7 +20,7 @@ Onyx is a self-hosted workout tracker: log lifts and cardio against routines, tr
 
 - React 19 + Vite 8, written in TypeScript
 - `react-router-dom` for client-side routing
-- Tailwind CSS 3
+- Tailwind CSS 4 (needs Chrome 111, Safari or iOS 16.4, or Firefox 128, or newer)
 - Supabase (`@supabase/supabase-js`) for auth, database, and realtime
 - canvas-confetti for the completion celebration
 - `vite-plugin-pwa` for the installable app shell (manifest + service worker)

@@ -320,7 +320,7 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
               onChange={(e) => setNewRoutineName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleQuickAdd(); }}
               placeholder="New routine name"
-              className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition"
+              className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-hidden focus:border-accent transition"
             />
             <button onClick={handleQuickAdd} className="bg-accent text-white font-extrabold text-xs uppercase tracking-wide px-4 rounded-lg hover:bg-accent-light transition">Add</button>
           </div>
@@ -339,7 +339,7 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
                     <div className="font-bold text-white text-[15px] truncate">{routine.name}</div>
                     <div className="text-[11px] text-text-muted">{exCount} exercise{exCount === 1 ? '' : 's'} &middot; {dayLabel}</div>
                   </div>
-                  <div className="flex items-center gap-3 flex-shrink-0">
+                  <div className="flex items-center gap-3 shrink-0">
                     <button onClick={(e) => { e.stopPropagation(); handleDelete(routine.id); }} aria-label={`Delete ${routine.name}`} className="text-text-faint hover:text-danger px-1 transition">&#10005;</button>
                     <svg className="w-4 h-4 text-text-muted group-hover:text-white transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
                   </div>
@@ -377,7 +377,7 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
 
           <div className={isRestDay ? 'opacity-30 pointer-events-none grayscale' : ''}>
             <MicroLabel muted className="block mb-1.5">Routine Name</MicroLabel>
-            <input type="text" value={routineName} onChange={(e) => setRoutineName(e.target.value)} placeholder="e.g. Heavy Legs" className="w-full bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-4" />
+            <input type="text" value={routineName} onChange={(e) => setRoutineName(e.target.value)} placeholder="e.g. Heavy Legs" className="w-full bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-hidden focus:border-accent transition mb-4" />
 
             {/* Exercises */}
             <div className="mb-4">
@@ -387,12 +387,12 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
                   {selectedExercises.map((ex, idx) => (
                     <div key={`${ex.id}-${idx}`} className="bg-surface p-2.5 rounded-lg border border-border-input flex items-center justify-between gap-2">
                       <span className="font-bold text-white text-sm min-w-0 truncate flex-1">{ex.name}</span>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <input type="number" value={ex.targetSets} onChange={(e) => updateTarget(ex.id, 'targetSets', e.target.value)} className="w-10 bg-bg border border-border-pill rounded-md p-1 text-xs text-center text-white outline-none focus:border-accent transition" />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <input type="number" value={ex.targetSets} onChange={(e) => updateTarget(ex.id, 'targetSets', e.target.value)} className="w-10 bg-bg border border-border-pill rounded-md p-1 text-xs text-center text-white outline-hidden focus:border-accent transition" />
                         <span className="text-text-faint text-[10px]">sets</span>
-                        <input type="number" value={ex.targetReps} onChange={(e) => updateTarget(ex.id, 'targetReps', e.target.value)} className="w-10 bg-bg border border-border-pill rounded-md p-1 text-xs text-center text-white outline-none focus:border-accent transition" />
+                        <input type="number" value={ex.targetReps} onChange={(e) => updateTarget(ex.id, 'targetReps', e.target.value)} className="w-10 bg-bg border border-border-pill rounded-md p-1 text-xs text-center text-white outline-hidden focus:border-accent transition" />
                         <span className="text-text-faint text-[10px]">&ndash;</span>
-                        <input type="number" value={ex.targetRepMax} onChange={(e) => updateTarget(ex.id, 'targetRepMax', e.target.value)} placeholder="&mdash;" className="w-10 bg-bg border border-border-pill rounded-md p-1 text-xs text-center text-white outline-none focus:border-accent transition" />
+                        <input type="number" value={ex.targetRepMax} onChange={(e) => updateTarget(ex.id, 'targetRepMax', e.target.value)} placeholder="&mdash;" className="w-10 bg-bg border border-border-pill rounded-md p-1 text-xs text-center text-white outline-hidden focus:border-accent transition" />
                         <button onClick={() => removeSelectedExercise(idx)} className="text-danger hover:text-danger/70 transition px-1">&#10005;</button>
                       </div>
                     </div>
@@ -431,7 +431,7 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
                   ))}
               </div>
               <div className="flex gap-2">
-                  <input type="number" placeholder="Min" value={cardioInput.duration} onChange={(e) => setCardioInput({...cardioInput, duration: e.target.value})} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-xs outline-none focus:border-accent transition" />
+                  <input type="number" placeholder="Min" value={cardioInput.duration} onChange={(e) => setCardioInput({...cardioInput, duration: e.target.value})} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-xs outline-hidden focus:border-accent transition" />
                   <button onClick={addCardioToRoutine} className="bg-accent text-white font-extrabold px-4 rounded-lg text-xs uppercase tracking-wide hover:bg-accent-light transition">+</button>
               </div>
             </div>

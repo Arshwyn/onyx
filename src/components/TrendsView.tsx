@@ -366,7 +366,7 @@ export default function TrendsView() {
               key={preset.label}
               active={isActive}
               onClick={() => { setRangeStart(presetStart); setRangeEnd(getLocalDate()); }}
-              className="flex-shrink-0 whitespace-nowrap"
+              className="shrink-0 whitespace-nowrap"
             >
               {preset.label}
             </Pill>
@@ -422,7 +422,7 @@ export default function TrendsView() {
                 <div className="font-mono text-[11px] text-accent-light font-bold truncate">
                   Showing: {selectedExercise.name}
                 </div>
-                <button onClick={handleClearExercise} className="flex-shrink-0 bg-control border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
+                <button onClick={handleClearExercise} className="shrink-0 bg-control border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
               </div>
 
               {renderDateRange()}
@@ -471,7 +471,7 @@ export default function TrendsView() {
           <MicroLabel className="block mb-2">Body Part</MicroLabel>
           <div className="flex gap-1.5 mb-3.5 overflow-x-auto no-scrollbar pb-0.5">
             {BODY_PARTS.map(part => (
-              <Pill key={part} active={bodyPart === part} onClick={() => setBodyPart(part)} className="flex-shrink-0 whitespace-nowrap">
+              <Pill key={part} active={bodyPart === part} onClick={() => setBodyPart(part)} className="shrink-0 whitespace-nowrap">
                 {part}
               </Pill>
             ))}

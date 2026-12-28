@@ -241,7 +241,7 @@ export default function HistoryView() {
             <DatePill value={filterEnd} onChange={setFilterEnd} />
           </div>
           {(filterStart || filterEnd) && (
-            <button onClick={clearFilters} className="flex-shrink-0 bg-control border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
+            <button onClick={clearFilters} className="shrink-0 bg-control border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
           )}
         </div>
       </div>
@@ -268,7 +268,7 @@ export default function HistoryView() {
                         <span className="font-bold text-[13px] text-accent-light">{item.type}</span>
                         <div className="font-mono text-[10.5px] text-text-muted mt-0.5">{item.date}</div>
                       </div>
-                      <div className="flex gap-1.5 flex-shrink-0 items-center">
+                      <div className="flex gap-1.5 shrink-0 items-center">
                         <div className="text-right mr-1">
                           <div className="font-mono text-[13px] text-white font-bold">{item.duration} min</div>
                           {item.distance && <div className="font-mono text-[10px] text-text-muted">{item.distance} {distUnit}</div>}
@@ -288,7 +288,7 @@ export default function HistoryView() {
                       <span className="font-bold text-[13px] text-text-secondary">{exerciseMap[item.exerciseId || item.exercise_id || ''] || 'Unknown Exercise'}</span>
                       <div className="font-mono text-[10.5px] text-text-muted mt-0.5">{item.date}</div>
                     </div>
-                    <div className="flex gap-1.5 flex-shrink-0">
+                    <div className="flex gap-1.5 shrink-0">
                       <button onClick={() => startEditing(item)} className="bg-field border border-border-input text-text-tertiary text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Edit</button>
                       <button onClick={() => handleDelete(item)} className="bg-danger-bg border border-danger-border text-danger text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Del</button>
                     </div>
@@ -319,11 +319,11 @@ export default function HistoryView() {
                 <div className="space-y-1.5 mb-3">
                   {editingLog.sets.map((set, index) => (
                     <div key={index} className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-text-faint w-9 flex-shrink-0">Set {index + 1}</span>
-                      <input type="number" value={set.weight} onChange={(e) => updateEditSet(index, 'weight', e.target.value)} placeholder={weightUnit} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                      <span className="text-[10px] text-text-faint w-9 shrink-0">Set {index + 1}</span>
+                      <input type="number" value={set.weight} onChange={(e) => updateEditSet(index, 'weight', e.target.value)} placeholder={weightUnit} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-hidden focus:border-accent transition" />
                       <span className="text-border-subtle text-[11px]">&times;</span>
-                      <input type="number" value={set.reps} onChange={(e) => updateEditSet(index, 'reps', e.target.value)} placeholder="reps" className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
-                      <button onClick={() => removeEditSet(index)} className="w-5 text-text-faint hover:text-danger text-sm leading-none flex-shrink-0">&#10005;</button>
+                      <input type="number" value={set.reps} onChange={(e) => updateEditSet(index, 'reps', e.target.value)} placeholder="reps" className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-hidden focus:border-accent transition" />
+                      <button onClick={() => removeEditSet(index)} className="w-5 text-text-faint hover:text-danger text-sm leading-none shrink-0">&#10005;</button>
                     </div>
                   ))}
                 </div>
@@ -340,11 +340,11 @@ export default function HistoryView() {
                 <div className="flex gap-2 mb-4">
                   <div className="flex-1 min-w-0">
                     <MicroLabel className="block mb-1.5">Duration (min)</MicroLabel>
-                    <input type="number" value={editingLog.duration} onChange={(e) => setEditingLog({ ...editingLog, duration: e.target.value })} className="w-full box-border bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+                    <input type="number" value={editingLog.duration} onChange={(e) => setEditingLog({ ...editingLog, duration: e.target.value })} className="w-full box-border bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-hidden focus:border-accent transition" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <MicroLabel className="block mb-1.5">Distance</MicroLabel>
-                    <input type="number" value={editingLog.distance || ''} onChange={(e) => setEditingLog({ ...editingLog, distance: e.target.value })} placeholder={distUnit} className="w-full box-border bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+                    <input type="number" value={editingLog.distance || ''} onChange={(e) => setEditingLog({ ...editingLog, distance: e.target.value })} placeholder={distUnit} className="w-full box-border bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-hidden focus:border-accent transition" />
                   </div>
                 </div>
               </>

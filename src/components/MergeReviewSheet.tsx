@@ -248,7 +248,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
                 aria-label="Custom exercise to merge"
                 value={manualCustomId}
                 onChange={(e) => setManualCustomId(e.target.value)}
-                className="w-full mt-1.5 bg-bg border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-none focus:border-accent"
+                className="w-full mt-1.5 bg-bg border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-hidden focus:border-accent"
               >
                 <option value="">Choose a custom exercise</option>
                 {customs.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
@@ -259,7 +259,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
                 value={manualQuery}
                 onChange={(e) => setManualQuery(e.target.value)}
                 placeholder="Search the library"
-                className="w-full mt-2 bg-bg border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-none focus:border-accent"
+                className="w-full mt-2 bg-bg border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-hidden focus:border-accent"
               />
               {manualTargets.length > 0 && (
                 <ul className="mt-1.5 space-y-1 list-none p-0">

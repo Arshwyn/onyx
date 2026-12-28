@@ -210,7 +210,7 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="w-full h-11 bg-field border border-border-input rounded-lg pl-3 pr-11 text-white text-base outline-none focus:border-accent transition"
+            className="w-full h-11 bg-field border border-border-input rounded-lg pl-3 pr-11 text-white text-base outline-hidden focus:border-accent transition"
           />
           {query && (
             <button

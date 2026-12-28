@@ -691,14 +691,14 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
       </div>
 
       <div className="flex justify-between items-center mb-3.5">
-        <button onClick={() => changeDay(-1)} aria-label="Previous day" className="w-7 h-7 flex-shrink-0 rounded-pill bg-field border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
+        <button onClick={() => changeDay(-1)} aria-label="Previous day" className="w-7 h-7 shrink-0 rounded-pill bg-field border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
           <span className="text-base leading-none">&#8249;</span>
         </button>
         <div className="flex items-center gap-2">
           <span className="font-mono text-[11px] font-bold text-accent uppercase tracking-[0.08em]">{formattedDate}</span>
           {!isToday && (<button onClick={jumpToToday} className="bg-field text-[9px] font-bold uppercase px-2 py-0.5 rounded-pill text-text-muted border border-border-input hover:text-white whitespace-nowrap">Today</button>)}
         </div>
-        <button onClick={() => changeDay(1)} aria-label="Next day" className="w-7 h-7 flex-shrink-0 rounded-pill bg-field border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
+        <button onClick={() => changeDay(1)} aria-label="Next day" className="w-7 h-7 shrink-0 rounded-pill bg-field border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
           <span className="text-base leading-none">&#8250;</span>
         </button>
       </div>
@@ -709,7 +709,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
             <h1 className="font-display font-bold italic text-[26px] leading-tight uppercase truncate text-white group-hover:text-accent-light transition pr-1 tracking-tight">
               {isAdHocRest ? 'Rest Day' : (currentRoutine ? currentRoutine.name : 'No Plan')}
             </h1>
-            <svg width="16" height="16" viewBox="0 0 24 24" className={`flex-shrink-0 transition-transform ${showRoutineSelector ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" fill="none" stroke={palette.textFaint} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"></path></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" className={`shrink-0 transition-transform ${showRoutineSelector ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" fill="none" stroke={palette.textFaint} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"></path></svg>
           </div>
 
           {showRoutineSelector && (
@@ -739,7 +739,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {!isToday && !isNoRoutine && !isScheduledRest && <button onClick={handleSwapToToday} className="text-[9px] font-bold uppercase bg-accent/15 text-accent-light border border-accent/40 px-2.5 py-1.5 rounded-pill whitespace-nowrap hover:bg-accent/25 transition">Do This Today</button>}
           {!isScheduledRest && !isNoRoutine && !isAdHocRest && <button onClick={handleToggleAdHocRest} className="text-[10px] font-bold uppercase bg-field border border-border-input text-text-tertiary px-3 py-1.5 rounded-pill hover:text-white transition">Rest</button>}
         </div>
@@ -753,7 +753,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
           <Card alt>
             <MicroLabel className="block mb-1.5">Morning Body Weight</MicroLabel>
             <div className="flex gap-2">
-              <input type="number" placeholder={`0.0 ${weightUnit.toLowerCase()}`} value={weightInput} onChange={(e) => setWeightInput(e.target.value)} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg p-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+              <input type="number" placeholder={`0.0 ${weightUnit.toLowerCase()}`} value={weightInput} onChange={(e) => setWeightInput(e.target.value)} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg p-2 text-white font-mono text-[13px] outline-hidden focus:border-accent transition" />
               <button onClick={handleSaveWeight} className="bg-button text-bg font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Save</button>
             </div>
           </Card>
@@ -772,7 +772,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
             <MicroLabel className="block mb-1.5">Add Measurement</MicroLabel>
             <div className="flex gap-2 w-full">
               <div className="flex-1 min-w-0 relative">
-                <select value={measurePart} onChange={(e) => setMeasurePart(e.target.value)} className="w-full h-10 bg-bg border border-border-pill rounded-lg pl-3 pr-8 text-white text-sm outline-none appearance-none">
+                <select value={measurePart} onChange={(e) => setMeasurePart(e.target.value)} className="w-full h-10 bg-bg border border-border-pill rounded-lg pl-3 pr-8 text-white text-sm outline-hidden appearance-none">
                   {BODY_PARTS.map(p => <option key={p} value={p}>{p}</option>)}
                 </select>
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted">
@@ -780,7 +780,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <input type="number" placeholder={measureUnit.toLowerCase()} value={measureValue} onChange={(e) => setMeasureValue(e.target.value)} className="w-full h-10 bg-bg border border-border-pill rounded-lg px-3 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+                <input type="number" placeholder={measureUnit.toLowerCase()} value={measureValue} onChange={(e) => setMeasureValue(e.target.value)} className="w-full h-10 bg-bg border border-border-pill rounded-lg px-3 text-white font-mono text-[13px] outline-hidden focus:border-accent transition" />
               </div>
               <button onClick={handleSaveMeasurement} className="h-10 bg-button text-bg font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Log</button>
             </div>
@@ -908,7 +908,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                         </div>
 
                         {((isPending && canShowForm(ex.name)) || isComplete || isSkipped) && (
-                            <div className="text-right flex-shrink-0 flex items-center gap-1">
+                            <div className="text-right shrink-0 flex items-center gap-1">
                                 {isPending && canShowForm(ex.name) && (
                                     <ShowFormButton exerciseName={ex.name} onOpen={() => setFormExerciseName(ex.name)} />
                                 )}
@@ -929,15 +929,15 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                                     <div className="space-y-1.5">
                                         {setInputs[ex.id]?.map((set, sIdx) => (
                                             <div key={sIdx} className="flex items-center gap-1.5">
-                                                <span className="text-[10px] text-text-faint w-9 flex-shrink-0">Set {sIdx + 1}</span>
+                                                <span className="text-[10px] text-text-faint w-9 shrink-0">Set {sIdx + 1}</span>
                                                 <div className="flex-1 min-w-0">
-                                                    <input type="number" placeholder={weightUnit.toLowerCase()} value={set.weight} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'weight', e.target.value)} className="w-full bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                                                    <input type="number" placeholder={weightUnit.toLowerCase()} value={set.weight} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'weight', e.target.value)} className="w-full bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-hidden focus:border-accent transition" />
                                                 </div>
                                                 <span className="text-border-subtle text-[11px]">&times;</span>
                                                 <div className="flex-1 min-w-0">
-                                                    <input type="number" placeholder="reps" value={set.reps} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'reps', e.target.value)} className="w-full bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                                                    <input type="number" placeholder="reps" value={set.reps} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'reps', e.target.value)} className="w-full bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-hidden focus:border-accent transition" />
                                                 </div>
-                                                <button onClick={() => handleRemoveSet(ex.id, sIdx)} className="w-5 text-text-faint hover:text-danger text-sm leading-none flex-shrink-0">&#10005;</button>
+                                                <button onClick={() => handleRemoveSet(ex.id, sIdx)} className="w-5 text-text-faint hover:text-danger text-sm leading-none shrink-0">&#10005;</button>
                                             </div>
                                         ))}
                                     </div>
