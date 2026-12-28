@@ -259,6 +259,8 @@ The app is served on port `3010` by default; override with `PORT` (in `.env` or 
 PORT=8080 docker compose up -d
 ```
 
+`PORT` is the host port that compose publishes; it is mapped to container port `8080` and does not change the port the container listens on.
+
 By default the port is published on all host interfaces, exactly as before. To publish it on one interface only, set the optional `BIND_ADDR` (in `.env` or inline). Use a LAN address (for example `BIND_ADDR=192.0.2.10`) for LAN-only access from other machines on that network, or `127.0.0.1` when a TLS reverse proxy or tunnel runs on the same host and connects to the published port on loopback; the port is then not reachable from the network. A loopback bind breaks a proxy or tunnel that reaches the container over the host's LAN address, so the published port must be reachable on the address your proxy uses. Use an IPv4 address; IPv6 literals are not supported or tested (they would need brackets in the compose ports string). When `BIND_ADDR` is unset or empty, the mapping is left unqualified and behaves as it did before. Changing `BIND_ADDR` applies when the container is recreated: run `docker compose up -d` after the change.
 
 After changing a `VITE_*` value, rebuild with `docker compose up -d --build`. `nginx.conf` handles SPA routing so client-side navigation works behind nginx.
