@@ -5,6 +5,7 @@
 export const palette = {
   accent: '#3b82f6',
   accentLight: '#60a5fa',
+  accentLighter: '#93c5fd',
   surface: '#111114',
   borderPill: '#27272a',
   borderSubtle: '#3f3f46',
