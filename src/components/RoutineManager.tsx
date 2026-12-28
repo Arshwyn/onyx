@@ -18,6 +18,7 @@ interface SelectedExercise {
   targetSets: string | number;
   targetReps: string | number;
   targetRepMax: string | number;
+  mergeMark?: string;
 }
 
 interface ModalConfig {
@@ -203,12 +204,13 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
       setIsRestDay(false);
       setRoutineName(routine.name);
 
-      const hydratedExercises = (routine.exercises || []).map(savedEx => {
+      const hydratedExercises = (routine.exercises || []).map((savedEx): SelectedExercise | null => {
         const exId = typeof savedEx === 'object' ? savedEx.id : savedEx;
         const sets = (typeof savedEx === 'object' && savedEx.sets) || 3;
         const reps = (typeof savedEx === 'object' && savedEx.reps) || 10;
         const repMax = (typeof savedEx === 'object' && savedEx.repMax) || '';
         const fullEx = allExercises.find(e => String(e.id) === String(exId));
+        const mergeMark = typeof savedEx === 'object' ? savedEx.mergeMark : undefined;
 
         if (!fullEx) return null;
         return {
@@ -216,7 +218,8 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
             name: fullEx.name,
             targetSets: sets,
             targetReps: reps,
-            targetRepMax: repMax
+            targetRepMax: repMax,
+            mergeMark
         };
       }).filter((ex): ex is SelectedExercise => ex !== null);
 
@@ -263,7 +266,9 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
       reps: ex.targetReps,
       // Omit rather than write null/empty, so old and new routines
       // serialize identically when no range is set.
-      repMax: ex.targetRepMax || undefined
+      repMax: ex.targetRepMax || undefined,
+      // Kept so undoing a merge can still find this entry.
+      mergeMark: ex.mergeMark
     }));
 
     await saveRoutine({

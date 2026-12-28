@@ -250,3 +250,15 @@ describe('RoutineManager Rest Day detection', () => {
     expect(screen.getByPlaceholderText('e.g. Heavy Legs')).toHaveValue('Untitled');
   });
 });
+
+describe('RoutineManager merge marks', () => {
+  it('keeps the mark of a merged entry when the routine is saved', async () => {
+    const routine = { id: 'r1', days: [], name: 'Merged', cardio: [], exercises: [{ id: 'ex_1', sets: 5, reps: 5, mergeMark: 'abc:1' }] };
+    getRoutines.mockResolvedValue([routine]);
+    render(<RoutineManager onBack={() => {}} />);
+    await userEvent.click(await screen.findByText('Merged'));
+    await userEvent.click(await screen.findByRole('button', { name: /save/i }));
+    await waitFor(() => expect(saveRoutine).toHaveBeenCalled());
+    expect(saveRoutine.mock.calls.at(-1)![0].exercises).toEqual([expect.objectContaining({ id: 'ex_1', mergeMark: 'abc:1' })]);
+  });
+});
