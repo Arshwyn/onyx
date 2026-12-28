@@ -384,7 +384,7 @@ The `Dockerfile` pins both base images (Node and nginx, each on a specific Alpin
 
 Review both pins on a regular cadence (monthly is a sensible default) and whenever a security advisory affects Node or nginx, because the locally built image is not covered by the registry-stack update job. Each review: check for newer exact tags (and whether a current tag was re-pushed under a new digest), bump the `FROM` lines, rebuild, and run the verification above.
 
-The runtime stage also runs `apk upgrade` for `brotli-libs`, `curl` and `libcurl` at build time, so the image picks up Alpine package fixes while the base tags stay pinned. To verify, run `apk info -v brotli-libs curl libcurl` inside the built image (for example `docker run --rm --entrypoint apk onyx:latest info -v brotli-libs curl libcurl`).
+The build installs no OS packages: package fixes arrive with a base tag or digest bump, so a given pin always builds from the same packages.
 
 ## Claude Code / MCP tooling (optional)
 
