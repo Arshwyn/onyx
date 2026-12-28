@@ -7,8 +7,10 @@ import {
   deriveMechanic,
   normalizeName,
   renderMasterListMigration,
+  mergedAliases,
   renderSeedSql,
   serializeCatalog,
+  synonymAliases,
   validateOverrides,
 } from './exercise-catalog-lib.mjs'
 import { readFileSync } from 'node:fs'
@@ -88,6 +90,29 @@ describe('buildCatalog', () => {
   })
 })
 
+describe('override synonyms as aliases', () => {
+  const overrides = { synonyms: { 'pull down machine': 'lat-pulldown', 'push up': 'push-up' }, redirects: {} }
+
+  it('merges synonyms into the catalog aliases, deduplicated, sorted, without the own name', () => {
+    const byId = Object.fromEntries(buildCatalog(raw, { ...meta, overrides }).exercises.map((e) => [e.id, e]))
+    expect(byId['lat-pulldown'].aliases).toEqual(['lat pull down', 'pull down machine'])
+    expect(byId['push-up'].aliases).toEqual(['pushup'])
+    expect(synonymAliases({ id: 'x', name: 'Dead Bug' }, { synonyms: { deadbug: 'x', 'dead bug': 'x', other: 'y' } })).toEqual(['deadbug'])
+    expect(mergedAliases({ id: 'x', name: 'X', aliases: ['b', 'a'] }, { synonyms: { a: 'x', c: 'x' } })).toEqual(['a', 'b', 'c'])
+  })
+
+  it('keeps ids, names and the entry count', () => {
+    const plain = buildCatalog(raw, meta).exercises
+    const withSyn = buildCatalog(raw, { ...meta, overrides }).exercises
+    expect(withSyn.map((e) => [e.id, e.name])).toEqual(plain.map((e) => [e.id, e.name]))
+  })
+
+  it('rejects a synonym that is the name of, or an alias of, another exercise', () => {
+    expect(() => buildCatalog(raw, { ...meta, overrides: { synonyms: { 'push up': 'lat-pulldown' } } })).toThrow(/is the name of push-up/)
+    expect(() => buildCatalog(raw, { ...meta, overrides: { synonyms: { pushup: 'lat-pulldown' } } })).toThrow(/already an alias of push-up/)
+  })
+})
+
 describe('renderSeedSql', () => {
   it('writes one escaped row per exercise with merged aliases', () => {
     const overrides = { synonyms: { 'pulldown machine': 'lat-pulldown' }, redirects: {} }
@@ -142,6 +167,55 @@ describe('master list migration (migration A)', () => {
     const update = committed.slice(committed.indexOf('update public.global_exercises'), committed.indexOf('-- 5.'))
     expect(update).not.toMatch(/\b(name|category|mechanic)\s*=/)
     expect(update).toMatch(/library_id\s*=/)
+  })
+
+  it('seeds the override synonyms as aliases of their library exercise', () => {
+    const rows = new Map(
+      [...committed.matchAll(/^ {2}\('lib_([^']+)', .*?(null|array\[(.*?)\]::text\[\])\)[,;]?$/gm)].map((m) => [
+        m[1],
+        m[3] ? [...m[3].matchAll(/'((?:[^']|'')*)'/g)].map((x) => x[1]) : [],
+      ]),
+    )
+    for (const [syn, id] of Object.entries(overrides.synonyms)) {
+      const e = catalog.exercises.find((x) => x.id === id)
+      if (normalizeName(e.name) === syn) continue
+      expect(e.aliases, `${syn} in the catalog`).toContain(syn)
+      expect(rows.get(id), `${syn} in the seed`).toContain(syn)
+    }
+    for (const e of catalog.exercises) expect(rows.get(e.id) ?? [], e.id).toEqual(e.aliases)
+  })
+
+  it('has no alias that is another library exercise name or alias', () => {
+    const owner = new Map()
+    for (const e of catalog.exercises) owner.set(normalizeName(e.name), e.id)
+    for (const e of catalog.exercises) {
+      for (const a of e.aliases) {
+        expect(owner.has(a) && owner.get(a) !== e.id, `${a} is another name`).toBe(false)
+        expect(owner.get(a) === undefined || owner.get(a) === e.id).toBe(true)
+        owner.set(a, e.id)
+      }
+    }
+  })
+
+  it('claims the same ex_* rows as before the synonym aliases (the back-fill rule)', () => {
+    // Mirrors _ex_match in the migration: one library candidate per ex_* row, one ex_* row per library exercise.
+    const globals = ['Squat', 'Bench Press', 'Deadlift', 'Overhead Press', 'Dips', 'Lateral Raise', 'Leg Press', 'Dumbbell Row', 'Lunges', 'Pull Up', 'Bicep Curl', 'Tricep Extension', 'Leg Curl', 'Calf Raise', 'Face Pull']
+    const cand = []
+    for (const g of globals) {
+      for (const e of catalog.exercises) {
+        if (normalizeName(e.name) === normalizeName(g) || e.aliases.includes(normalizeName(g))) cand.push([g, e.id])
+      }
+    }
+    const claimed = cand.filter(([g, l]) => cand.filter((c) => c[0] === g).length === 1 && cand.filter((c) => c[1] === l).length === 1)
+    expect(claimed).toEqual([
+      ['Squat', 'barbell-squat'],
+      ['Bench Press', 'barbell-bench-press'],
+      ['Deadlift', 'barbell-deadlift'],
+      ['Overhead Press', 'barbell-overhead-press'],
+      ['Dips', 'parallel-bar-dips'],
+      ['Lateral Raise', 'dumbbell-lateral-raise'],
+      ['Leg Press', 'machine-leg-press'],
+    ])
   })
 
   it('renders deterministically', () => {
