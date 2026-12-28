@@ -52,24 +52,45 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
     choices.current = { view, mistakeId, speed };
   });
 
-  // Load (or reload on sex change / retry). The player itself is created once.
+  // Create the player and dispose it in the same effect, so a StrictMode
+  // double mount (mount, cleanup, mount) leaves the second mount with a live
+  // player. The vendored player does not release its renderer on dispose, so
+  // the WebGL context is released here too. The release is deferred one
+  // microtask: on a StrictMode remount the same canvas gets a new player
+  // synchronously and must keep its context, on a real unmount nothing does.
   useEffect(() => {
+    const canvas = canvasRef.current!;
+    try {
+      playerRef.current = new ExercisePlayer(canvas, {
+        data: dataBase,
+        accent: 0x3b82f6,
+        background: null,
+        onFrame: (f) => setFrame(f),
+      });
+    } catch {
+      setStatus('nowebgl');
+    }
+    return () => {
+      playerRef.current?.dispose();
+      playerRef.current = null;
+      queueMicrotask(() => {
+        if (playerRef.current) return;
+        try {
+          const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+          gl?.getExtension('WEBGL_lose_context')?.loseContext();
+        } catch {
+          // Context already gone.
+        }
+      });
+    };
+  }, [dataBase]);
+
+  // Load (or reload on sex change / retry / exercise change).
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
     let cancelled = false;
     void (async () => {
-      if (!playerRef.current) {
-        try {
-          playerRef.current = new ExercisePlayer(canvasRef.current!, {
-            data: dataBase,
-            accent: 0x3b82f6,
-            background: null,
-            onFrame: (f) => setFrame(f),
-          });
-        } catch {
-          if (!cancelled) setStatus('nowebgl');
-          return;
-        }
-      }
-      const player = playerRef.current;
       try {
         const done = await player.load(libraryId, sex);
         if (cancelled || !done) return;
@@ -89,22 +110,7 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
     };
     // mistakes comes from a constant table keyed by libraryId.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [libraryId, sex, attempt]);
-
-  // Release the renderer and its WebGL context when the sheet closes.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    return () => {
-      playerRef.current?.dispose();
-      playerRef.current = null;
-      try {
-        const gl = canvas?.getContext('webgl2') ?? canvas?.getContext('webgl');
-        gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      } catch {
-        // Context already gone.
-      }
-    };
-  }, []);
+  }, [libraryId, sex, attempt, dataBase]);
 
   const handleSex = (next: Sex) => {
     if (next === sex) return;
