@@ -149,7 +149,20 @@ export default function WorkoutLogger() {
   const selectedExercise = exercises.find(e => String(e.id) === String(exerciseId));
   const lastSessionForSelected = selectedExercise ? lastSessionData[selectedExercise.id] : undefined;
 
+  // The field that opened the picker is replaced by the chosen exercise, so
+  // focus would drop to the body. Hand it to "Change" (not a number input, which
+  // would raise the phone keyboard) once the exercise row has rendered.
+  const changeButtonRef = useRef<HTMLButtonElement>(null);
+  const focusChangeRef = useRef(false);
+  useEffect(() => {
+    if (focusChangeRef.current && changeButtonRef.current) {
+      focusChangeRef.current = false;
+      changeButtonRef.current.focus();
+    }
+  }, [exerciseId, pickerOpen]);
+
   const handleSelectExercise = (ex: Exercise) => {
+    focusChangeRef.current = true;
     const suggested = lastSessionData[ex.id];
     setExerciseId(ex.id);
     setPickerOpen(false);
@@ -283,7 +296,7 @@ export default function WorkoutLogger() {
                   {canShowForm(selectedExercise.name) && (
                     <ShowFormButton exerciseName={selectedExercise.name} onOpen={() => setFormOpen(true)} />
                   )}
-                  <button onClick={handleClearExercise} className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer min-h-[44px] px-2">Change</button>
+                  <button ref={changeButtonRef} onClick={handleClearExercise} className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer min-h-[44px] px-2">Change</button>
                 </div>
               </div>
             ) : (
