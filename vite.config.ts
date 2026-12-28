@@ -67,7 +67,7 @@ export default defineConfig({
         // precached. Like the clips and rigs under /exercise-3d/, it is cached
         // at runtime the first time the form sheet opens, so only what was
         // actually viewed is stored and it then works offline.
-        globIgnores: ['**/ExerciseFormPlayer-*.js', '**/three-*.js'],
+        globIgnores: ['**/ExerciseFormPlayer-*.js', '**/three-*.js', '**/catalog.generated-*.js'],
         // A missing 3D data file must be a real 404, not the app shell.
         navigateFallbackDenylist: [/^\/exercise-3d\//],
         runtimeCaching: [
@@ -96,6 +96,17 @@ export default defineConfig({
                 maxAgeSeconds: FORM_DATA_MAX_AGE_SECONDS,
                 purgeOnQuotaError: true,
               },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // The generated exercise catalog is only loaded once the hosted 3D
+            // set is found, so it is cached at first use instead of precached.
+            urlPattern: ({ url }) => /^\/assets\/catalog\.generated-[^/]+\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'exercise-catalog',
+              expiration: { maxEntries: 2 },
               cacheableResponse: { statuses: [200] },
             },
           },
