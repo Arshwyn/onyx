@@ -11,6 +11,7 @@ import SettingsView from './components/SettingsView';
 import RestTimer from './components/RestTimer';
 import Toast from './components/Toast';
 import { TodayTabIcon, LogTabIcon, HistoryTabIcon, TrendsTabIcon, SettingsTabIcon } from './components/icons';
+import { palette } from './lib/palette';
 
 // Lazy-loaded: not needed for first paint of the default "daily" view.
 const HistoryView = lazy(() => import('./components/HistoryView'));
@@ -285,7 +286,7 @@ export default function App() {
 
       {showTimer && !isResuming && <RestTimer />}
 
-      <nav className="fixed bottom-0 left-0 right-0 flex items-center bg-[rgba(0,0,0,0.92)] backdrop-blur-md border-t border-border pt-2 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] z-50">
+      <nav className="fixed bottom-0 left-0 right-0 flex items-center bg-nav backdrop-blur-md border-t border-border pt-2 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] z-50">
         <NavButton active={location.pathname === '/history'} onClick={() => navigate('/history')} icon="history" label="History" />
         <NavButton active={location.pathname === '/log'} onClick={() => navigate('/log')} icon="log" label="Log" />
         <NavButton active={location.pathname === '/'} onClick={() => navigate('/')} icon="today" label="Today" isToday />
@@ -343,15 +344,15 @@ function NavButton({ active, onClick, icon, label, isToday = false }: NavButtonP
       >
         <span
           style={{ transform: 'translateY(-16px)' }}
-          className="w-14 h-14 rounded-full bg-accent flex items-center justify-center shadow-[0_8px_22px_rgba(59,130,246,0.55)]"
+          className="w-14 h-14 rounded-full bg-accent flex items-center justify-center shadow-glow"
         >
-          <Icon color="#ffffff" size={24} />
+          <Icon color={palette.textPrimary} size={24} />
         </span>
       </button>
     );
   }
 
-  const color = active ? '#ffffff' : '#8e8e93';
+  const color = active ? palette.textPrimary : palette.navInactive;
   return (
     <button
       onClick={onClick}

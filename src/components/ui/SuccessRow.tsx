@@ -13,7 +13,7 @@ export default function SuccessRow({ label, value, onClick }: SuccessRowProps) {
       onClick={onClick}
       className={`flex items-center gap-2.5 bg-success-bg border border-success-border rounded-card px-3.5 py-2.5 ${onClick ? 'cursor-pointer' : ''}`}
     >
-      <div className="w-[26px] h-[26px] rounded-pill bg-[rgba(74,222,128,0.15)] flex items-center justify-center text-success text-sm">
+      <div className="w-[26px] h-[26px] rounded-pill bg-success/15 flex items-center justify-center text-success text-sm">
         &#10003;
       </div>
       <div>

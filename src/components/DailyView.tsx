@@ -760,7 +760,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
             <MicroLabel className="block mb-1.5">Morning Body Weight</MicroLabel>
             <div className="flex gap-2">
               <input type="number" placeholder={`0.0 ${weightUnit.toLowerCase()}`} value={weightInput} onChange={(e) => setWeightInput(e.target.value)} className="flex-1 min-w-0 bg-black border border-border-pill rounded-lg p-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
-              <button onClick={handleSaveWeight} className="bg-white text-black font-bold px-4 rounded-lg text-xs hover:bg-gray-200 transition">Save</button>
+              <button onClick={handleSaveWeight} className="bg-white text-black font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Save</button>
             </div>
           </Card>
         ))}
@@ -788,7 +788,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
               <div className="flex-1 min-w-0">
                 <input type="number" placeholder={measureUnit.toLowerCase()} value={measureValue} onChange={(e) => setMeasureValue(e.target.value)} className="w-full h-10 bg-black border border-border-pill rounded-lg px-3 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
               </div>
-              <button onClick={handleSaveMeasurement} className="h-10 bg-white text-black font-bold px-4 rounded-lg text-xs hover:bg-gray-200 transition">Log</button>
+              <button onClick={handleSaveMeasurement} className="h-10 bg-white text-black font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Log</button>
             </div>
           </Card>
         </>)}
@@ -812,7 +812,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                     {isDone ? (
                       <button onClick={() => handleDeleteCardio(matchedLog.id)} className="text-[9px] font-extrabold uppercase tracking-wide bg-green-500/15 text-success border border-green-500/40 px-2 py-0.5 rounded hover:text-danger transition">Done &#10005;</button>
                     ) : (
-                      <button onClick={() => handleCompletePlannedCardio(planned)} className="bg-white text-black font-bold text-[11px] px-3 py-1.5 rounded-lg hover:bg-gray-200 transition">Log</button>
+                      <button onClick={() => handleCompletePlannedCardio(planned)} className="bg-white text-black font-bold text-[11px] px-3 py-1.5 rounded-lg hover:bg-button-hover transition">Log</button>
                     )}
                   </div>
                 );
