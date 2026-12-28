@@ -6,6 +6,7 @@ import {
 } from '../dataManager';
 import LazyExercisePicker, { PickerField } from './LazyExercisePicker';
 import { emitError } from '../lib/toastBus';
+import { palette } from '../lib/palette';
 import ConfirmModal from './ConfirmModal';
 import Card from './ui/Card';
 import MicroLabel from './ui/MicroLabel';
@@ -324,14 +325,14 @@ export default function TrendsView() {
             <svg viewBox="0 0 100 50" preserveAspectRatio="none" className="w-full h-full overflow-visible">
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35"></stop>
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0"></stop>
+                  <stop offset="0%" stopColor={palette.accent} stopOpacity="0.35"></stop>
+                  <stop offset="100%" stopColor={palette.accent} stopOpacity="0"></stop>
                 </linearGradient>
               </defs>
               <path d={areaPath} fill={`url(#${gradientId})`} stroke="none"></path>
-              <path d={linePath} fill="none" stroke="#60a5fa" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"></path>
+              <path d={linePath} fill="none" stroke={palette.accentLight} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"></path>
               {coords.map(([cx, cy], i) => (
-                <circle key={i} cx={cx} cy={cy} r="1.8" fill="#111114" stroke="#60a5fa" strokeWidth="1.4" vectorEffect="non-scaling-stroke">
+                <circle key={i} cx={cx} cy={cy} r="1.8" fill={palette.surface} stroke={palette.accentLight} strokeWidth="1.4" vectorEffect="non-scaling-stroke">
                   <title>{dataPoints[i].date}: {dataPoints[i].weight}</title>
                 </circle>
               ))}
