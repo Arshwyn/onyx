@@ -228,11 +228,12 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
             {hasCustom && (
               <button
                 type="button"
-                aria-pressed={mine}
+                role="switch"
+                aria-checked={mine}
                 onClick={toggleMine}
                 className="flex items-center gap-2.5 min-h-[44px]"
               >
-                <ToggleSwitch on={mine} onClick={() => {}} />
+                <ToggleSwitch on={mine} decorative />
                 <span className="font-display font-semibold text-xs text-text-secondary">My exercises</span>
               </button>
             )}
