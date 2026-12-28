@@ -40,10 +40,10 @@ export default function Toast({ stackedBelowBanner = false }: ToastProps) {
         <div
           key={toast.id}
           onClick={() => dismiss(toast.id)}
-          className={`pointer-events-auto w-full max-w-md rounded-xl border px-4 py-3 shadow-2xl backdrop-blur-md animate-fade-in cursor-pointer ${
+          className={`pointer-events-auto w-full max-w-md rounded-card border px-4 py-3 shadow-2xl backdrop-blur-md animate-fade-in cursor-pointer ${
             toast.type === 'error'
-              ? 'bg-red-950/90 border-red-800 text-red-200'
-              : 'bg-zinc-900/90 border-zinc-700 text-zinc-200'
+              ? 'bg-danger-toast-bg/90 border-danger-toast-border text-danger-toast-text'
+              : 'bg-surface-raised/90 border-border-subtle text-text-secondary'
           }`}
         >
           <p className="text-sm font-medium">{toast.message}</p>

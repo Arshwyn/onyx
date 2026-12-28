@@ -21,7 +21,7 @@ const WorkoutLogger = lazy(() => import('./components/WorkoutLogger'));
 function ViewLoader() {
   return (
     <div className="flex flex-col items-center justify-center pt-32 animate-pulse">
-      <div className="text-zinc-500 text-sm font-mono">Loading...</div>
+      <div className="text-text-muted text-sm font-mono">Loading...</div>
     </div>
   );
 }
@@ -231,7 +231,7 @@ export default function App() {
   if (!session) return <AuthPage />;
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-black text-white font-sans selection:bg-blue-500/30">
+    <div className="h-dvh overflow-hidden flex flex-col bg-black text-white font-sans selection:bg-accent/30">
       {/* Banner and Toast share one fixed-position stack, in normal document
           flow, so the banner pushes Toast down via ordinary layout instead
           of Toast needing a JS-measured offset to avoid being covered by it
@@ -239,7 +239,7 @@ export default function App() {
           measurement effect). */}
       <div className="fixed top-0 left-0 right-0 z-[70] flex flex-col pointer-events-none">
         {isOffline && (
-          <div className="pointer-events-auto bg-amber-900/95 backdrop-blur-md text-amber-200 text-center text-xs font-bold uppercase tracking-wider py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <div className="pointer-events-auto bg-banner-bg/95 backdrop-blur-md text-banner-text text-center text-xs font-bold uppercase tracking-wider py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
             You're offline — changes will sync once you're back online
           </div>
         )}
@@ -306,7 +306,7 @@ export default function App() {
 function ReconnectLoader() {
   return (
     <div className="flex flex-col items-center justify-center pt-32 animate-pulse">
-      <div className="text-zinc-500 text-sm font-mono mb-2">Reconnecting...</div>
+      <div className="text-text-muted text-sm font-mono mb-2">Reconnecting...</div>
     </div>
   );
 }
