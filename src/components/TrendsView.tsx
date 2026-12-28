@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   getBodyWeights, deleteBodyWeight,
   getLogs, getExercises,
@@ -89,8 +89,8 @@ export default function TrendsView() {
   });
 
   // --- SETTINGS STATE ---
-  const [weightUnit, setWeightUnit] = useState('lbs');
-  const [measureUnit, setMeasureUnit] = useState('in');
+  const [weightUnit, setWeightUnit] = useState(() => (localStorage.getItem('onyx_unit_weight') || 'lbs').toLowerCase());
+  const [measureUnit, setMeasureUnit] = useState(() => (localStorage.getItem('onyx_unit_measure') || 'in').toLowerCase());
 
   // --- DATE RANGE (defaults to the past 30 days, widenable/narrowable) ---
   const [rangeStart, setRangeStart] = useState(getDateDaysAgo(DEFAULT_RANGE_DAYS));
@@ -111,32 +111,71 @@ export default function TrendsView() {
 
   const BODY_PARTS = ['Navel', 'Waist', 'Chest', 'Left Arm', 'Right Arm', 'Left Thigh', 'Right Thigh', 'Calves', 'Neck', 'Shoulders', 'Hips'];
 
+  // The loaders set state only in promise callbacks, so effects can call them.
+  const fetchAllData = useCallback(() =>
+    // getBodyWeights()/getCircumferences() throw on failure (see
+    // dataManager.ts) — unlike before #23, so this now needs a catch.
+    Promise.all([getBodyWeights(), getExercises(), getCircumferences()])
+      .then(([bData, allEx, mData]) => {
+        bData.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        setBodyData(bData);
+
+        setExercises(allEx);
+        // No default lift selection -- Trends starts empty until the user
+        // actually searches for and picks one (see the exercises tab below).
+
+        setMeasurementData(mData);
+      })
+      .catch((e) => {
+        console.error("Failed to load trends data", e);
+        emitError('Could not load trends data.');
+      })
+      .finally(() => setLoading(false)), []);
+
+  const reloadAllData = useCallback(() => {
+    setLoading(true);
+    void fetchAllData();
+  }, [fetchAllData]);
+
+  const calculateExerciseTrend = (exId: string | number) =>
+    getLogs().then((allLogs) => {
+      const relevantLogs = allLogs.filter(l =>
+          String(l.exercise_id || l.exerciseId) === String(exId) &&
+          !(l.sets && l.sets.length > 0 && l.sets[0].isSkipped)
+      );
+
+      const points: TrendPoint[] = relevantLogs.map(log => {
+        const sets = log.sets || [];
+        const maxWeight = sets.reduce((max, set) => Math.max(max, parseFloat(String(set.weight)) || 0), 0);
+        return { id: log.id, date: log.date, weight: maxWeight };
+      });
+
+      points.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      setExerciseData(points);
+    });
+
   useEffect(() => {
-    // Intentional: initial fetch; the loader is declared below as a const arrow.
-    // eslint-disable-next-line react-hooks/immutability
-    loadAllData();
+    void fetchAllData();
 
     const loadSettings = () => {
       setWeightUnit((localStorage.getItem('onyx_unit_weight') || 'lbs').toLowerCase());
       setMeasureUnit((localStorage.getItem('onyx_unit_measure') || 'in').toLowerCase());
     };
-    loadSettings();
     window.addEventListener('storage', loadSettings);
 
     // Reconciles any optimistic local entries added while offline (see
     // handleDeleteWeight/handleDeleteMeasurement below) with real server data
     // once a queued write actually syncs — dispatched by flushWriteQueue.
-    window.addEventListener('onyx-sync-complete', loadAllData);
+    window.addEventListener('onyx-sync-complete', reloadAllData);
 
     return () => {
       window.removeEventListener('storage', loadSettings);
-      window.removeEventListener('onyx-sync-complete', loadAllData);
+      window.removeEventListener('onyx-sync-complete', reloadAllData);
     };
-  }, []);
+  }, [fetchAllData, reloadAllData]);
 
   useEffect(() => {
     if (mode === 'exercises' && selectedExId) {
-      // eslint-disable-next-line react-hooks/immutability
       calculateExerciseTrend(selectedExId);
     }
   }, [mode, selectedExId]);
@@ -146,50 +185,6 @@ export default function TrendsView() {
   };
 
   const inRange = (dateStr: string) => (!rangeStart || dateStr >= rangeStart) && (!rangeEnd || dateStr <= rangeEnd);
-
-  const loadAllData = async () => {
-    setLoading(true);
-    // getBodyWeights()/getCircumferences() throw on failure (see
-    // dataManager.ts) — unlike before #23, so this now needs a catch.
-    try {
-      const [bData, allEx, mData] = await Promise.all([
-        getBodyWeights(),
-        getExercises(),
-        getCircumferences()
-      ]);
-
-      bData.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-      setBodyData(bData);
-
-      setExercises(allEx);
-      // No default lift selection -- Trends starts empty until the user
-      // actually searches for and picks one (see the exercises tab below).
-
-      setMeasurementData(mData);
-    } catch (e) {
-      console.error("Failed to load trends data", e);
-      emitError('Could not load trends data.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const calculateExerciseTrend = async (exId: string | number) => {
-    const allLogs = await getLogs();
-    const relevantLogs = allLogs.filter(l =>
-        String(l.exercise_id || l.exerciseId) === String(exId) &&
-        !(l.sets && l.sets.length > 0 && l.sets[0].isSkipped)
-    );
-
-    const points: TrendPoint[] = relevantLogs.map(log => {
-      const sets = log.sets || [];
-      const maxWeight = sets.reduce((max, set) => Math.max(max, parseFloat(String(set.weight)) || 0), 0);
-      return { id: log.id, date: log.date, weight: maxWeight };
-    });
-
-    points.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    setExerciseData(points);
-  };
 
   const filteredMeasurements = useMemo<(Circumference & { weight: string | number })[]>(() => (
     measurementData

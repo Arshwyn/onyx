@@ -47,6 +47,13 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
   const [frames, setFrames] = useState(0);
   const [view, setView] = useState<'good' | 'wrong'>('good');
   const [mistakeId, setMistakeId] = useState<string>(mistakes[0]?.id ?? '');
+  // A new data base starts over: clear an earlier 'nowebgl' or 'error' during
+  // render, so the new player's load is shown as loading.
+  const [shownBase, setShownBase] = useState(dataBase);
+  if (shownBase !== dataBase) {
+    setShownBase(dataBase);
+    setStatus('loading');
+  }
   // Latest view/speed, so a freshly loaded clip keeps the current choices.
   const choices = useRef({ view, mistakeId, speed });
   useEffect(() => {
@@ -61,10 +68,6 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
     canvas.className = 'block h-full w-full touch-none';
     canvas.setAttribute('aria-label', '3D exercise guide');
     stageRef.current!.append(canvas);
-    // A new data base starts over: clear an earlier 'nowebgl' or 'error' so
-    // the new player's load is shown as loading.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setStatus('loading');
     try {
       playerRef.current = new ExercisePlayer(canvas, {
         data: dataBase,
@@ -73,8 +76,8 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
         onFrame: (f) => setFrame(f),
       });
     } catch {
-      // Player creation is an external-system call, so the failure is reported from the effect.
-      setStatus('nowebgl');
+      // No player: the load effect below reports it.
+      playerRef.current = null;
     }
     return () => {
       playerRef.current?.dispose();
@@ -86,9 +89,13 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
   // Load (or reload on sex change / retry / exercise change).
   useEffect(() => {
     const player = playerRef.current;
-    if (!player) return;
     let cancelled = false;
     void (async () => {
+      if (!player) {
+        await Promise.resolve();
+        if (!cancelled) setStatus('nowebgl');
+        return;
+      }
       try {
         const done = await player.load(libraryId, sex);
         if (cancelled || !done) return;

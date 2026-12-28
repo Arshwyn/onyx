@@ -82,7 +82,6 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
   const [showRoutineSelector, setShowRoutineSelector] = useState(false);
 
   // Dates
-  const [todayDateStr, setTodayDateStr] = useState('');
   const [viewDate, setViewDate] = useState(new Date());
 
   // Data
@@ -349,12 +348,6 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
   });
 
   useEffect(() => {
-    const now = new Date();
-    const dateStr = getDateStr(now);
-    // Intentional: the mount/date-change effect refreshes the stored "today" string.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTodayDateStr(dateStr);
-
     // Move any legacy localStorage rest flags into the database first so the
     // initial load reflects them.
     migrateLegacyRestFlags().finally(() => latest.current.loadDailyView(viewDate));
@@ -674,7 +667,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
 
   // Render Helpers
   const viewDateStr = getDateStr(viewDate);
-  const isToday = viewDateStr === todayDateStr;
+  const isToday = viewDateStr === getDateStr(new Date());
   const dayName = DAYS[viewDate.getDay()];
   const formattedDate = viewDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const isScheduledRest = currentRoutine && currentRoutine.exercises.length === 0 && (!currentRoutine.cardio || currentRoutine.cardio.length === 0);
