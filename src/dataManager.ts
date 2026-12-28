@@ -8,6 +8,8 @@ import type {
 import type { LastSession } from './lib/progression';
 import { buildExerciseList, routineEntryId } from './lib/exerciseLibrary';
 import { isGlobalExerciseId } from './lib/exerciseIds';
+import { RECENT_EXERCISE_IDS_CACHE_KEY } from './lib/cacheKeys';
+import { isLegacyExerciseId, isMigratedList, remapLegacyIds } from './lib/legacyExerciseIds';
 
 type Id = string | number;
 
@@ -57,6 +59,55 @@ const writeCache = (key: string, value: unknown): void => {
 
 const EXERCISES_CACHE_KEY = 'onyx_exercises_cache';
 
+// Once the database no longer has the built-in ex_* exercises (migration
+// 202612290000_retire_default_exercises), ids a device still holds from before
+// are translated to their library ids: in the id-bearing local caches and in
+// every write (live or replayed from the offline queue). Learned from each
+// successful exercise fetch; false (nothing is touched) until the database is
+// migrated. See src/lib/legacyExerciseIds.ts.
+let legacyIdsRetired = false;
+
+const STATS_CACHE_PREFIXES = ['onyx_exercise_stats_cache_', 'onyx_last_sets_cache_'];
+const DAILY_VIEW_CACHE_PREFIX = 'onyx_daily_view_cache_';
+
+const remapStoredLegacyIds = (): void => {
+    try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (!key) continue;
+            const statsPrefix = STATS_CACHE_PREFIXES.find((p) => key.startsWith(p));
+            if (statsPrefix) {
+                // The ids are part of the key: drop the entry, it is only an offline fallback.
+                if (key.slice(statsPrefix.length).split(',').some(isLegacyExerciseId)) localStorage.removeItem(key);
+                continue;
+            }
+            if (key !== ROUTINES_CACHE_KEY && key !== RECENT_EXERCISE_IDS_CACHE_KEY && !key.startsWith(DAILY_VIEW_CACHE_PREFIX)) continue;
+            const raw = localStorage.getItem(key);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            const mapped = remapLegacyIds(parsed);
+            if (mapped !== parsed) localStorage.setItem(key, JSON.stringify(mapped));
+        }
+    } catch {
+        // best effort, like every cache here
+    }
+};
+
+const noteGlobalExercises = (globals: readonly { id: string | number }[]): void => {
+    legacyIdsRetired = isMigratedList(globals);
+    if (legacyIdsRetired) remapStoredLegacyIds();
+};
+
+// A quiet ids-only probe for the offline queue replay (no toast, no cache write).
+const probeLegacyIdsRetired = async (): Promise<void> => {
+    try {
+        const { data, error } = await supabase.from('global_exercises').select('id');
+        if (!error && data) noteGlobalExercises(data as { id: string }[]);
+    } catch {
+        // unknown stays as it was
+    }
+};
+
 // select('*') on both tables on purpose: before the master-list migrations are
 // applied the extra fields simply are not there, so the list is exactly what it
 // was; afterwards library_id, muscle_group, equipment and aliases come along and
@@ -81,6 +132,8 @@ export const getExercises = async (): Promise<Exercise[]> => {
     const custom: Exercise[] = (customRes.data || []).map((e: Exercise) => ({ ...e, id: String(e.id) }));
 
     const allExercises = buildExerciseList(global, custom);
+
+    noteGlobalExercises(global);
 
     writeCache(EXERCISES_CACHE_KEY, allExercises);
     return allExercises;
@@ -181,7 +234,8 @@ const isNetworkError = (status: number | undefined): boolean => status === 0 || 
 
 const runHandler = async (type: WriteType, args: unknown[]): Promise<WriteResponse> => {
     try {
-        return await (writeHandlers[type] as unknown as (args: unknown[]) => Promise<WriteResponse>)(args);
+        const handlerArgs = legacyIdsRetired ? remapLegacyIds(args) : args;
+        return await (writeHandlers[type] as unknown as (args: unknown[]) => Promise<WriteResponse>)(handlerArgs);
     } catch (err) {
         return { data: null, error: err instanceof Error ? { message: err.message } : { message: String(err) } };
     }
@@ -227,6 +281,10 @@ export const flushWriteQueue = async (): Promise<void> => {
     try {
         const entries = await getQueuedWrites();
         let syncedCount = 0;
+
+        // Entries queued before the built-in exercises were retired may carry
+        // their old ids: learn whether the database has been migrated first.
+        if (entries.length > 0) await probeLegacyIdsRetired();
 
         for (const entry of entries) {
             const handler = writeHandlers[entry.type as WriteType];

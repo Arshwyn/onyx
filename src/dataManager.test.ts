@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./supabaseClient', () => ({
   supabase: { auth: { getUser: vi.fn(), getSession: vi.fn() }, from: vi.fn(), rpc: vi.fn() },
@@ -18,6 +18,7 @@ import { emitError, emitInfo } from './lib/toastBus';
 import { enqueueWrite, getQueuedWrites, removeQueuedWrite } from './lib/writeQueue';
 import {
   getExercises,
+  saveRoutine,
   deleteCustomExercise,
   addExercise,
   addLog,
@@ -958,5 +959,107 @@ describe('getMergedCustoms', () => {
     mockSupabase.from.mockImplementation(() => { throw new Error('offline'); });
     expect(await getMergedCustoms()).toEqual([]);
     expect(emitError).not.toHaveBeenCalled();
+  });
+});
+
+describe('retired default exercises (ex_* ids after the migration)', () => {
+  const lists = {
+    before: [{ id: 'ex_1', name: 'Squat' }, { id: 'lib_pull-ups', name: 'Pull Ups', library_id: 'pull-ups' }],
+    after: [{ id: 'lib_barbell-squat', name: 'Barbell Squat', library_id: 'barbell-squat' }, { id: 'lib_pull-ups', name: 'Pull Ups', library_id: 'pull-ups' }],
+  };
+  const serve = (globals: unknown[], builders: Record<string, ReturnType<typeof makeBuilder>> = {}) => {
+    mockSupabase.from.mockImplementation((table: string) => {
+      if (builders[table]) return builders[table];
+      if (table === 'global_exercises') return makeBuilder({ data: globals, error: null });
+      return makeBuilder({ data: [], error: null });
+    });
+  };
+  const seedCaches = () => {
+    localStorage.setItem('onyx_routines_cache', JSON.stringify([{ id: 'r1', exercises: [{ id: 'ex_1', sets: 3 }, 'ex_7', 12] }]));
+    localStorage.setItem('onyx_recent_exercise_ids_cache', JSON.stringify(['ex_3', '41']));
+    localStorage.setItem('onyx_daily_view_cache_2026-12-01', JSON.stringify({ logs: [{ id: 1, exercise_id: 'ex_2', sets: [] }] }));
+    localStorage.setItem('onyx_exercise_stats_cache_41,ex_1', JSON.stringify([{ exercise_id: 'ex_1' }]));
+    localStorage.setItem('onyx_last_sets_cache_41,ex_1', JSON.stringify({}));
+    localStorage.setItem('onyx_exercise_stats_cache_41', JSON.stringify([{ exercise_id: '41' }]));
+  };
+
+  // The retired flag is module state: leave it as a database that is not migrated.
+  afterEach(async () => {
+    serve(lists.before);
+    await getExercises();
+  });
+
+  it('leaves caches and writes alone while the database still has the ex_* rows', async () => {
+    seedCaches();
+    const logs = makeBuilder({ data: [{ id: 1 }], error: null });
+    serve(lists.before, { workout_logs: logs });
+
+    await getExercises();
+    await addLog('2026-12-01', 'ex_1', []);
+
+    expect(JSON.parse(localStorage.getItem('onyx_routines_cache') ?? '')[0].exercises[0].id).toBe('ex_1');
+    expect(JSON.parse(localStorage.getItem('onyx_recent_exercise_ids_cache') ?? '')).toEqual(['ex_3', '41']);
+    expect(localStorage.getItem('onyx_exercise_stats_cache_41,ex_1')).not.toBeNull();
+    expect(logs.insert).toHaveBeenCalledWith([expect.objectContaining({ exercise_id: 'ex_1' })]);
+  });
+
+  it('rewrites the id-bearing caches once the database is migrated', async () => {
+    seedCaches();
+    serve(lists.after);
+
+    await getExercises();
+
+    expect(JSON.parse(localStorage.getItem('onyx_routines_cache') ?? '')).toEqual([
+      { id: 'r1', exercises: [{ id: 'lib_barbell-squat', sets: 3 }, 'lib_pull-ups', 12] },
+    ]);
+    expect(JSON.parse(localStorage.getItem('onyx_recent_exercise_ids_cache') ?? '')).toEqual(['lib_barbell-deadlift', '41']);
+    expect(JSON.parse(localStorage.getItem('onyx_daily_view_cache_2026-12-01') ?? '').logs[0].exercise_id).toBe('lib_barbell-bench-press');
+    expect(localStorage.getItem('onyx_exercise_stats_cache_41,ex_1')).toBeNull();
+    expect(localStorage.getItem('onyx_last_sets_cache_41,ex_1')).toBeNull();
+    expect(localStorage.getItem('onyx_exercise_stats_cache_41')).not.toBeNull();
+  });
+
+  it('writes the library id for an old id once the database is migrated', async () => {
+    serve(lists.after);
+    await getExercises();
+    const logs = makeBuilder({ data: [{ id: 1 }], error: null });
+    const routines = makeBuilder({ data: [{ id: 'r1' }], error: null });
+    serve(lists.after, { workout_logs: logs, routines });
+
+    await addLog('2026-12-01', 'ex_3', [{ reps: 5, weight: 100 }]);
+    await addLog('2026-12-01', 'lib_pull-ups', []);
+    await saveRoutine({ days: ['Monday'], name: 'A', exercises: [{ id: 'ex_1', sets: 3 }, 'ex_7', 9] });
+
+    expect(logs.insert).toHaveBeenNthCalledWith(1, [expect.objectContaining({ exercise_id: 'lib_barbell-deadlift' })]);
+    expect(logs.insert).toHaveBeenNthCalledWith(2, [expect.objectContaining({ exercise_id: 'lib_pull-ups' })]);
+    expect(routines.insert).toHaveBeenCalledWith([
+      expect.objectContaining({ exercises: [{ id: 'lib_barbell-squat', sets: 3 }, 'lib_pull-ups', 9] }),
+    ]);
+  });
+
+  it('checks the database before replaying a write queued under an old id', async () => {
+    const logs = makeBuilder({ data: [{ id: 1 }], error: null });
+    serve(lists.after, { workout_logs: logs });
+    (getQueuedWrites as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: 1, type: 'addLog', args: ['2026-12-01', 'ex_12', [], 'user-1'], createdAt: 1 },
+    ]);
+
+    await flushWriteQueue();
+
+    expect(logs.insert).toHaveBeenCalledWith([expect.objectContaining({ exercise_id: 'lib_machine-leg-press' })]);
+    expect(removeQueuedWrite).toHaveBeenCalledWith(1);
+  });
+
+  it('keeps the old id when the replay cannot tell whether the database was migrated', async () => {
+    const logs = makeBuilder({ data: [{ id: 1 }], error: null });
+    mockSupabase.from.mockImplementation((table: string) =>
+      table === 'workout_logs' ? logs : makeBuilder({ data: null, error: { message: 'Failed to fetch' }, status: 0 }));
+    (getQueuedWrites as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: 1, type: 'addLog', args: ['2026-12-01', 'ex_12', [], 'user-1'], createdAt: 1 },
+    ]);
+
+    await flushWriteQueue();
+
+    expect(logs.insert).toHaveBeenCalledWith([expect.objectContaining({ exercise_id: 'ex_12' })]);
   });
 });
