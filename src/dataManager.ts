@@ -8,8 +8,9 @@ import type {
 import type { LastSession } from './lib/progression';
 import { buildExerciseList, routineEntryId } from './lib/exerciseLibrary';
 import { isGlobalExerciseId } from './lib/exerciseIds';
-import { RECENT_EXERCISE_IDS_CACHE_KEY } from './lib/cacheKeys';
+import { MERGED_CUSTOM_IDS_CACHE_KEY, RECENT_EXERCISE_IDS_CACHE_KEY } from './lib/cacheKeys';
 import { isLegacyExerciseId, isMigratedList, remapLegacyIds } from './lib/legacyExerciseIds';
+import { buildMergedIdMap, readMergedIdMap, remapMergedWrite, storeMergedIdMap } from './lib/mergedExerciseIds';
 
 type Id = string | number;
 
@@ -98,11 +99,18 @@ const noteGlobalExercises = (globals: readonly { id: string | number }[]): void 
     if (legacyIdsRetired) remapStoredLegacyIds();
 };
 
-// A quiet ids-only probe for the offline queue replay (no toast, no cache write).
-const probeLegacyIdsRetired = async (): Promise<void> => {
+// A quiet probe for the offline queue replay (no toast, no exercise cache write):
+// which ids the database has retired, and which customs were merged since.
+const probeExerciseIds = async (): Promise<void> => {
     try {
-        const { data, error } = await supabase.from('global_exercises').select('id');
-        if (!error && data) noteGlobalExercises(data as { id: string }[]);
+        const [globalRes, customRes] = await Promise.all([
+            supabase.from('global_exercises').select('*'),
+            supabase.from('custom_exercises').select('*')
+        ]);
+        if (globalRes.error || !globalRes.data) return;
+        noteGlobalExercises(globalRes.data as Exercise[]);
+        if (customRes.error || !customRes.data) return;
+        storeMergedIdMap(buildMergedIdMap(globalRes.data as Exercise[], customRes.data as Exercise[]));
     } catch {
         // unknown stays as it was
     }
@@ -134,6 +142,7 @@ export const getExercises = async (): Promise<Exercise[]> => {
     const allExercises = buildExerciseList(global, custom);
 
     noteGlobalExercises(global);
+    storeMergedIdMap(buildMergedIdMap(global, custom));
 
     writeCache(EXERCISES_CACHE_KEY, allExercises);
     return allExercises;
@@ -282,15 +291,18 @@ export const flushWriteQueue = async (): Promise<void> => {
         const entries = await getQueuedWrites();
         let syncedCount = 0;
 
-        // Entries queued before the built-in exercises were retired may carry
-        // their old ids: learn whether the database has been migrated first.
-        if (entries.length > 0) await probeLegacyIdsRetired();
+        // Entries may carry ids that have since been retired or merged away:
+        // learn the current state of the database first.
+        if (entries.length > 0) await probeExerciseIds();
+        const mergedIds = readMergedIdMap();
 
         for (const entry of entries) {
             const handler = writeHandlers[entry.type as WriteType];
             if (!handler) { await removeQueuedWrite(entry.id); continue; }
 
-            const { error, status } = await runHandler(entry.type as WriteType, entry.args);
+            // Retired ids first, so a routine's existing target is recognised.
+            const args = legacyIdsRetired ? remapLegacyIds(entry.args) : entry.args;
+            const { error, status } = await runHandler(entry.type as WriteType, remapMergedWrite(entry.type, args, mergedIds));
 
             if (error) {
                 if (isNetworkError(status)) break;
@@ -963,6 +975,7 @@ export const invalidateExerciseCaches = (): void => {
     try {
         localStorage.removeItem(EXERCISES_CACHE_KEY);
         localStorage.removeItem(ROUTINES_CACHE_KEY);
+        localStorage.removeItem(MERGED_CUSTOM_IDS_CACHE_KEY);
     } catch {
         // best effort
     }
