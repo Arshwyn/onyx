@@ -23,6 +23,13 @@ All tokens are defined in `tailwind.config.js` under `theme.extend.colors`.
 | `bg` | `#000000` | Page background (the app shell uses `bg-black`) |
 | `surface` | `#111114` | Cards, bottom sheets, menus |
 | `surface-alt` | `#0d0d0f` | Subtle card variant (rest state, add forms) |
+| `surface-raised` | `#18181b` | Segmented toggle track, auth card, ConfirmModal panel, info toast (at 90%), form player controls |
+| `field` | `#141416` | Fill of chips, inputs and small buttons |
+| `control` | `#1a1a1e` | Fill of filter and secondary buttons, the rest timer button |
+| `avatar` | `#1e3a5f` | Avatar fill in Settings |
+| `nav` | `rgba(0,0,0,0.92)` | Bottom nav background |
+| `nav-inactive` | `#8e8e93` | Inactive nav icon colour |
+| `timer-panel` | `rgba(17,17,20,0.96)` | Expanded rest timer panel (border is `accent` at 25%) |
 | `border` (DEFAULT) | `#1f1f23` | Hairline borders on cards, nav, list dividers |
 | `border-input` | `#232327` | Borders on inputs, chips, sheet top edge |
 | `border-pill` | `#27272a` | Border of the rest timer button and some inputs |
@@ -35,17 +42,29 @@ All tokens are defined in `tailwind.config.js` under `theme.extend.colors`.
 | `accent` (DEFAULT) | `#3b82f6` | Primary actions, active chips, switch on, Today button, plate calculator target |
 | `accent-light` | `#60a5fa` | Accent text and icons, timer label, chart line |
 | `accent-lighter` | `#93c5fd` | Date pill text, avatar text |
+| `accent-deep` | `#1e3a8a` | Tint behind the ConfirmModal info icon and confirm hover (at 20%) |
 | `success` (DEFAULT) | `#4ade80` | Logged/done state text and icons |
 | `success-bg` | `#0e1f14` | Background of logged rows |
 | `success-border` | `#14532d` | Border of logged rows |
 | `warning` | `#fb923c` | Warning/swapped colour |
+| `button-text` | `#d4d4d8` | ConfirmModal alert-mode OK text |
+| `button-hover` | `#e5e7eb` | Hover fill of the white primary buttons |
+| `banner-bg` | `#78350f` | Offline banner background (at 95%) |
+| `banner-text` | `#fde68a` | Offline banner text |
 | `danger` (DEFAULT) | `#f87171` | Destructive and skipped colour |
+| `danger-strong` | `#ef4444` | Destructive ConfirmModal icon and confirm text; base of the skipped badge tint |
+| `danger-deep` | `#7f1d1d` | Tint and border of the auth error message and the destructive ConfirmModal (at 20% and 50%) |
+| `danger-toast-bg` | `#450a0a` | Error toast background (at 90%) |
+| `danger-toast-border` | `#991b1b` | Error toast border |
+| `danger-toast-text` | `#fecaca` | Error toast text |
 | `danger-bg` | `rgba(239,68,68,0.12)` | Background of danger surfaces |
 | `danger-border` | `rgba(239,68,68,0.35)` | Border of danger surfaces |
 
 PWA and browser chrome: the manifest `theme_color` and `background_color` are both `#000000`, and `<meta name="theme-color">` in `index.html` is `#000000`.
 
-Status badges (`StatusBadge`) use their own literal colours: done `#4ade80`, PR `#facc15` (yellow), skipped `#f87171`, swapped `#fb923c`, each on a 12-15% tinted background with a 35-40% border.
+Colours that JavaScript needs (SVG attributes, confetti, inline styles) come from `src/lib/palette.ts`; each entry that mirrors a token is checked against `tailwind.config.js` by a test, so the two cannot drift. The stock-value tokens (`button-text`, `button-hover`, `banner-bg`, `banner-text`, `danger-strong`, `danger-deep`, `danger-toast-*`, `accent-deep`) have no design role of their own: they are named only to keep the components that used stock Tailwind colours rendering unchanged, and are off-palette on purpose.
+
+Status badges (`StatusBadge`) take their colours from the palette: done `#4ade80` (`success`, with a 15% background and 40% border), PR `#facc15` (yellow, off-palette), skipped `#f87171` (on a `#ef4444` tint), swapped `#fb923c`, each on a 12-15% tinted background with a 35-40% border.
 
 ## Typography
 
@@ -63,7 +82,7 @@ Micro-label style (`MicroLabel`): 10px, bold, uppercase, `tracking-[0.06em]`, `t
 
 - Page padding: `p-4 pb-24` on the scrolling content area (the extra bottom padding clears the fixed nav).
 - Card padding: `p-3.5`; border: 1px hairline in `border`.
-- Radius: `rounded-card` 12px for cards and rows; `rounded-pill` 999px for chips, date pill, switches and the rest timer button; `rounded-lg` and `rounded-md` for buttons and the segmented control; `rounded-t-[20px]` for the top of the bottom sheet; `rounded-2xl` for the expanded rest timer panel.
+- Radius: `rounded-card` 12px for cards and rows, the auth card, its inputs and button, ConfirmModal and toasts; `rounded-pill` 999px for chips, date pill, switches and the rest timer button; `rounded-lg` and `rounded-md` for buttons and the segmented control; `rounded-t-[20px]` for the top of the bottom sheet; `rounded-2xl` for the expanded rest timer panel.
 - Shadows (`boxShadow` tokens):
 
 | Token | Value | Used by |
@@ -71,23 +90,22 @@ Micro-label style (`MicroLabel`): 10px, bold, uppercase, `tracking-[0.06em]`, `t
 | `shadow-menu` | `0 12px 30px rgba(0,0,0,0.5)` | Dropdown menu in the Today view |
 | `shadow-fab` | `0 8px 20px rgba(0,0,0,0.4)` | Rest timer button |
 | `shadow-timer` | `0 12px 30px rgba(0,0,0,0.45)` | Expanded rest timer panel |
-
-The Today tab in the nav has its own glow, `shadow-[0_8px_22px_rgba(59,130,246,0.55)]`.
+| `shadow-glow` | `0 8px 22px rgba(59,130,246,0.55)` | Today tab circle in the nav |
 
 ## Component patterns
 
-- Bottom nav (`App.tsx`): fixed, z-50, background `rgba(0,0,0,0.92)` with `backdrop-blur-md`, 1px top border, bottom padding `max(0.5rem, env(safe-area-inset-bottom))`. Five tabs in order: History, Log, Today, Trends, Settings. Today is a raised 56px (`w-14 h-14`) accent circle with the glow above and a white icon, always filled. The other four show an icon (inactive colour `#8e8e93`, active `#ffffff`) and a small accent dot under the icon when active.
+- Bottom nav (`App.tsx`): fixed, z-50, background `nav` with `backdrop-blur-md`, 1px top border, bottom padding `max(0.5rem, env(safe-area-inset-bottom))`. Five tabs in order: History, Log, Today, Trends, Settings. Today is a raised 56px (`w-14 h-14`) accent circle with `shadow-glow` and a white icon, always filled. The other four show an icon (inactive colour `nav-inactive`, active `text-primary`) and a small accent dot under the icon when active.
 - BottomSheet: z-55, scrim `bg-black/70`, surface background, `border-border-input` top edge, top radius 20px, uppercase italic display title, a close button. Closes on Escape, the browser back gesture and a backdrop tap.
 - Plate calculator: lives in a BottomSheet. Bar-weight chips (mono `Pill`s) in a horizontally scrolling row, a 26px mono accent target, and a per-side plate list in mono. Plate sets: lbs 45, 35, 25, 10, 5, 2.5; kg 25, 20, 15, 10, 5, 2.5, 1.25.
 - Form sheet (Log screen, "Show form"): a BottomSheet holding a 4:3 black canvas (`bg-black`, transparent WebGL background, `border-input` hairline) with the player's working-muscle highlight in `accent`. Below it, `SegmentedToggle`s for male/female, correct form (`success` text) versus common mistake (`danger` text; the chosen mistake is a `danger-bg`/`danger-border` chip), a play/pause row with frame-step buttons, a scrub slider, and 0.25x/0.5x/1x speed. All touch targets are at least 44px. The "Show form" text button matches "Change" (accent-light, 11px bold). Why a sheet and not a page: it keeps the entry form and its sets on screen behind it.
 - Review Matches sheet (Settings, only when the master-list migrations are applied): a scrollable BottomSheet that reviews, never applies on open. A micro-labelled list of proposed merges, each a 44px-tall row with a checkbox (accent), "custom into library" in `text-secondary`, and a caption in `text-muted` naming the match kind and the dry-run counts ("1 log, 1 routine move; 1 stay"). Below it two full-width 44px buttons in order: a quiet bordered "1. Download backup (JSON)" and the accent "2. Apply N merges", disabled (40% opacity) until the backup of the current selection is downloaded; the result line is `success` text. Then a manual picker (a select and a search field with 44px result rows) and a "Merged" list with an accent "Undo" per row. Why this shape: merging touches real history, so the safe path is the only visible path, and undo sits next to what it undoes.
 - Exercise picker (Log screen, routine editor, Trends): a `BottomSheet` with `fullHeight` (a column nearly the height of the screen; from the `md` breakpoint a centred 640px modal with a hairline border and a 20px radius all round). The top block is sticky: a 44px search field (16px text so phones do not zoom), a "Muscle group" micro-label with the "My exercises" `ToggleSwitch` at its right, a horizontally scrolling row of `Pill` chips, an "Equipment" micro-label and a second chip row; chips are 44px tall and expose `aria-pressed`. Below it the list scrolls on its own. Rows are 56px with a 14px semibold name (the matched text in `accent-light`), an 11px `text-muted` caption (muscle group, equipment) and small mono tags: orange `warning` "Custom", blue "Library" followed by `merged from "<name>"` in `text-faint`, and `also known as "<alias>"` for an alias hit. A "Show form" text button (the same one as on the Log screen) sits at the row's right when a clip exists. Sections use the micro-label style: "Recent" (four rows, only with an empty search and no filter), "All exercises · A to Z" or "Results" with a mono count. An empty result is a dashed `EmptyChartState`-style box with the "Create custom exercise" button where creating is allowed. Why a sheet and not a dropdown: 700 exercises with filters need room and a stable keyboard, and the same shape serves all three screens. The field that opens it looks like the old search box but is a button, so the keyboard never covers the list behind it.
-- Rest timer: a 48px circular button (`bg-[#1a1a1e]`, `border-pill`, `accent-light` icon, `shadow-fab`) at the right, z-40, that expands to a full-width panel (`rounded-2xl`, `shadow-timer`) with a 34px mono countdown, user-configurable `+` increment buttons (default 30s, 60s, 90s) and a pulsing green dot while running. On finish it plays an 880 Hz sine beep and vibrates `[200, 100, 200]` where supported.
-- PR moment: when a logged set beats an earlier best and the confetti setting is on (`onyx_show_confetti` is not `false`), canvas-confetti fires with `particleCount: 150`, `spread: 70`, `origin: { y: 0.6 }`, colours `#22c55e`, `#ffffff`, `#fbbf24`. A PR `StatusBadge` marks the exercise. The confetti is skipped when the OS requests reduced motion.
+- Rest timer: a 48px circular button (`bg-control`, `border-pill`, `accent-light` icon, `shadow-fab`) at the right, z-40, that expands to a full-width panel (`bg-timer-panel`, `rounded-2xl`, `shadow-timer`) with a 34px mono countdown, user-configurable `+` increment buttons (default 30s, 60s, 90s) and a pulsing green dot while running. On finish it plays an 880 Hz sine beep and vibrates `[200, 100, 200]` where supported.
+- PR moment: when a logged set beats an earlier best and the confetti setting is on (`onyx_show_confetti` is not `false`), canvas-confetti fires with `particleCount: 150`, `spread: 70`, `origin: { y: 0.6 }`, colours `#22c55e`, `#ffffff`, `#fbbf24` (the confetti green is intentionally not the `success` token). A PR `StatusBadge` marks the exercise. The confetti is skipped when the OS requests reduced motion.
 - UI primitives in `src/components/ui/`: `Card` (surface or `alt`), `Pill` (filled accent when active, dark bordered otherwise), `SegmentedToggle`, `StatusBadge`, `SuccessRow` (green logged row with a check), `ToggleSwitch` (iOS-style, 40x22 track, 18px knob), `MicroLabel`, `DatePill`, `EmptyChartState` (dashed border, faint italic text), `BottomSheet`.
-- Toast and offline banner: both sit in a fixed z-[70] column at the top. The banner is an amber strip shown while offline; toasts auto-dismiss after 5 seconds and are zinc (info) or red (error).
+- Toast and offline banner: both sit in a fixed z-[70] column at the top. The banner is an amber strip shown while offline; toasts auto-dismiss after 5 seconds and use `surface-raised` (info) or the `danger-toast-*` tokens (error).
 - ConfirmModal: centred dialog at z-[60] (above sheets), `bg-black/80` with blur, one OK button (alert mode) or Cancel/Confirm, with a destructive variant.
-- Trends chart: accent-light line `#60a5fa` (2.2 stroke) over a `#3b82f6` area fade from 0.35 to 0 opacity, points filled `#111114`.
+- Trends chart: `accent-light` line (2.2 stroke) over an `accent` area fade from 0.35 to 0 opacity, points filled `surface`; the values come from `src/lib/palette.ts`.
 
 ## Motion
 
@@ -118,12 +136,9 @@ The app is dark only. There is no `darkMode` config, no `dark:` variants, no `pr
 
 These literals exist in the code today; this list records them and is not an instruction to change them.
 
-- `#141416` (18 uses): chip, input and button fill.
-- `#1a1a1e` (8 uses): button and filter fills, rest timer button.
-- `#18181b` (1 use): `SegmentedToggle` track.
-- `#1e3a5f` (2 uses): avatar fill in Settings.
-- `rgba(...)` literals in the nav bar, the Today glow, the rest timer panel and the `SuccessRow` check circle.
-- `#8e8e93` and `#ffffff` for the nav icon colours.
-- Hardcoded hexes in `StatusBadge`, `ToggleSwitch` (`#3b82f6` / `#3f3f46`), the Trends chart and the confetti.
+- `WorkoutLogger` passes inline `#27272a`, `#93c5fd` and `rgba(59,130,246,0.2)` to the Log toggle options.
+- `icons.tsx` default colours (`#ffffff`) and the progress ring strokes (`#27272a`, `#3b82f6`).
+- The confetti colours (`#22c55e` green, `#fbbf24` gold) and the PR badge yellow (`#facc15`) are intentionally off-palette; they live in `src/lib/palette.ts`.
+- `DailyView` done and suggestion badges use `green-500` at 15% and 40% (the confetti green) rather than the `success` tint `StatusBadge` now uses.
+- `bg-black`, `bg-white` and `text-black` are used directly for the page, primary buttons and their text.
 - `src/App.css` (unused Vite template) contains leftovers such as `#646cffaa`.
-- `AuthPage`, `ConfirmModal`, `Toast` and the offline banner in `App.tsx` use stock Tailwind zinc, red, amber, blue and white classes instead of the tokens.
