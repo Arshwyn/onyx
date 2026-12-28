@@ -120,4 +120,21 @@ describe('BottomSheet back-gesture integration', () => {
 
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('fullHeight keeps the usual padded layout off and fills the screen as a column', () => {
+    render(<BottomSheet isOpen={true} onClose={() => {}} title="Pick" fullHeight>content</BottomSheet>);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toContain('flex-col');
+    expect(dialog.className).toContain('md:max-w-[640px]');
+    expect(dialog.className).not.toContain('pb-[34px]');
+    expect(screen.getByRole('button', { name: 'Close' }).className).toContain('w-11');
+  });
+
+  it('default layout is unchanged without fullHeight', () => {
+    render(<BottomSheet isOpen={true} onClose={() => {}} title="Pick" scrollable>content</BottomSheet>);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toContain('pb-[34px]');
+    expect(dialog.className).toContain('max-h-[80%]');
+    expect(dialog.className).not.toContain('flex-col');
+  });
 });
