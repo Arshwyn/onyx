@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { getExercises, addLog, addCardioLog, getLogs } from '../dataManager';
-import { searchExercises } from '../lib/exerciseLibrary';
+import { getExercises, addExercise, addLog, addCardioLog, getLogs } from '../dataManager';
 import ConfirmModal from './ConfirmModal';
 import PlateCalculator from './PlateCalculator';
 import ExerciseFormSheet from './ExerciseFormSheet';
 import ShowFormButton from './ShowFormButton';
+import LazyExercisePicker, { PickerField } from './LazyExercisePicker';
 import { canShowForm } from '../lib/exercise3d/catalogMap';
 import { useExerciseData } from '../lib/exercise3d/useExerciseData';
 import MicroLabel from './ui/MicroLabel';
@@ -52,7 +52,7 @@ export default function WorkoutLogger() {
   const [calcInitWeight, setCalcInitWeight] = useState<string | number>('');
 
   const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [exerciseQuery, setExerciseQuery] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [exerciseId, setExerciseId] = useState<string | number>('');
   const [personalRecords, setPersonalRecords] = useState<Record<string | number, number>>({});
   const [lastSessionData, setLastSessionData] = useState<Record<string | number, PerformanceStat>>({});
@@ -148,16 +148,20 @@ export default function WorkoutLogger() {
   const selectedExercise = exercises.find(e => String(e.id) === String(exerciseId));
   const lastSessionForSelected = selectedExercise ? lastSessionData[selectedExercise.id] : undefined;
 
-  const trimmedQuery = exerciseQuery.trim().toLowerCase();
-  // Ranked search (name, word prefix, substring, alias): with the full master
-  // list the first few alphabetical substring hits would hide common lifts.
-  const exerciseOptions = trimmedQuery ? searchExercises(exercises, trimmedQuery) : [];
-
   const handleSelectExercise = (ex: Exercise) => {
     const suggested = lastSessionData[ex.id];
     setExerciseId(ex.id);
-    setExerciseQuery('');
+    setPickerOpen(false);
     setSets(suggested ? [{ weight: suggested.weight, reps: suggested.reps }] : [{ weight: '', reps: '' }]);
+  };
+
+  const handleCreateExercise = async (name: string, mechanic: Exercise['mechanic']) => {
+    await addExercise(name, mechanic);
+    const updated = await getExercises();
+    setExercises(updated);
+    const created = updated.find(ex => ex.name.toLowerCase() === name.toLowerCase());
+    if (created) handleSelectExercise(created);
+    else setPickerOpen(false);
   };
 
   const handleClearExercise = () => {
@@ -220,7 +224,6 @@ export default function WorkoutLogger() {
 
       setSets([{ weight: '', reps: '' }]);
       setExerciseId('');
-      setExerciseQuery('');
       clearTimeout(liftFlashTimer.current);
       setShowLiftSavedMsg(true);
       liftFlashTimer.current = setTimeout(() => setShowLiftSavedMsg(false), 2200);
@@ -251,6 +254,14 @@ export default function WorkoutLogger() {
       {selectedExercise && canShowForm(selectedExercise.name) && (
         <ExerciseFormSheet isOpen={formOpen} onClose={() => setFormOpen(false)} exerciseName={selectedExercise.name} />
       )}
+
+      <LazyExercisePicker
+        isOpen={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={handleSelectExercise}
+        exercises={exercises}
+        onCreate={handleCreateExercise}
+      />
 
       <h1 className="font-display font-bold italic text-2xl uppercase text-white mt-1.5 mb-3.5">Log Workout</h1>
 
@@ -283,28 +294,7 @@ export default function WorkoutLogger() {
                 </div>
               </div>
             ) : (
-              <>
-                <input
-                  type="text"
-                  value={exerciseQuery}
-                  onChange={(e) => setExerciseQuery(e.target.value)}
-                  placeholder="Search exercise…"
-                  className="w-full bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-2"
-                />
-                {exerciseOptions.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {exerciseOptions.map(opt => (
-                      <button
-                        key={opt.id}
-                        onClick={() => handleSelectExercise(opt)}
-                        className="bg-[#141416] border border-border-input text-text-secondary text-xs font-semibold px-3 py-1.5 rounded-pill whitespace-nowrap hover:text-white transition"
-                      >
-                        {opt.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
+              <PickerField onOpen={() => setPickerOpen(true)} label="Search exercise…" />
             )}
 
             {selectedExercise && (
