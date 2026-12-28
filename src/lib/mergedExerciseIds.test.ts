@@ -41,11 +41,11 @@ describe('remapMergedWrite', () => {
     expect(remapMergedWrite('saveRoutineUpdate', [7, payload], MAP)).toEqual([7, want]);
   });
 
-  it('leaves a custom entry alone where the routine already holds the target', () => {
-    const held = { exercises: [{ id: '41' }, { id: 'lib_pull-ups' }] };
-    expect(remapMergedWrite('saveRoutineInsert', [held], MAP)).toEqual([held]);
-    const two = { exercises: ['41', '42'] };
-    expect(remapMergedWrite('saveRoutineInsert', [two], MAP)).toEqual([{ exercises: ['lib_pull-ups', '42'] }]);
+  it('drops a hidden custom entry where the routine already holds the target', () => {
+    const held = { exercises: [{ id: '41' }, { id: 'lib_pull-ups', sets: 4 }] };
+    expect(remapMergedWrite('saveRoutineInsert', [held], MAP)).toEqual([{ exercises: [{ id: 'lib_pull-ups', sets: 4 }] }]);
+    const two = { exercises: ['41', 'other', '42'] };
+    expect(remapMergedWrite('saveRoutineUpdate', [7, two], MAP)).toEqual([7, { exercises: ['lib_pull-ups', 'other'] }]);
   });
 
   it('never touches other writes, such as deleting the custom exercise', () => {
