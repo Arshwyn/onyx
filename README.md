@@ -276,7 +276,7 @@ npm run test       # run the test suite once
 npm run test:watch # run the test suite in watch mode
 ```
 
-Tests mock the Supabase client and do not need real credentials.
+Tests mock the Supabase client and do not need real credentials. The migration tests (`supabase/tests/`) run the SQL files against a throwaway in-process Postgres, never a real project.
 
 ## Self-hosted deployment (Docker)
 

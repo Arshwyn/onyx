@@ -32,6 +32,10 @@ Vitest (configured via the `test` block in `vite.config.ts`, so it shares Vite's
 
 `writeQueue.ts` itself is tested separately, in `src/lib/writeQueue.test.ts`, against a *real* IndexedDB rather than a mock — jsdom (this project's Vitest `environment`) doesn't implement IndexedDB, so that file imports `fake-indexeddb/auto` (a devDependency) to polyfill the global before exercising `enqueueWrite`/`getQueuedWrites`/`removeQueuedWrite` directly. Keep that polyfill import scoped to `writeQueue.test.ts` (not `src/test/setup.ts`) — other test files intentionally mock `./lib/writeQueue` instead of touching IndexedDB at all.
 
+`supabase/tests/migrations.test.mjs` runs every migration and rollback against an in-process Postgres (PGlite, a devDependency) with a small made-up base schema, and covers merge, unmerge and the write restrictions. Add a case there with any new migration.
+
+TypeScript stays below 6.1 (`typescript` 6.0.x) until `typescript-eslint` supports TypeScript 7; its peer range stops at `<6.1.0`.
+
 ### Required environment
 
 The app needs a Supabase project and reads its credentials at build/run time via Vite env vars:
