@@ -23,7 +23,7 @@ const globals: Exercise[] = [
 ];
 
 describe('exercise id helpers', () => {
-  it('treats ex_ and lib_ ids as global and everything else as custom', () => {
+  it('treats lib_ ids (and the not yet retired ex_ ids) as global and everything else as custom', () => {
     expect(isGlobalExerciseId('ex_3')).toBe(true);
     expect(isGlobalExerciseId('lib_push-up')).toBe(true);
     expect(isCustomExerciseId('42')).toBe(true);
@@ -40,10 +40,10 @@ describe('buildExerciseList', () => {
     expect(buildExerciseList(old, customs).find((e) => e.id === '5')).toEqual({ id: '5', name: 'Curl', user_id: 'u1' });
   });
 
-  it('keeps every ex_* id and adds the library rows', () => {
+  it('keeps every global row id and adds the library rows', () => {
     const list = buildExerciseList(globals, []);
     expect(list).toHaveLength(globals.length);
-    expect(list.filter((e) => String(e.id).startsWith('ex_')).map((e) => e.id).sort()).toEqual(['ex_1', 'ex_2']);
+    expect(list.map((e) => e.id).sort()).toEqual(globals.map((e) => e.id).sort());
   });
 
   it('hides custom exercises that were merged into a library exercise', () => {
@@ -56,14 +56,14 @@ describe('buildExerciseList', () => {
     expect(names).toContain('My Own Move');
   });
 
-  it('shows a library exercise once, preferring the ex_* row', () => {
+  it('shows a library exercise once (the first row seen), whatever the id prefix', () => {
     const dup: Exercise[] = [
       { id: 'lib_barbell-bench-press', name: 'Barbell Bench Press', library_id: 'barbell-bench-press' },
-      { id: 'ex_1', name: 'Bench Press', library_id: 'barbell-bench-press' },
-      { id: 'ex_9', name: 'Other' },
+      { id: 'lib_bench-copy', name: 'Bench Copy', library_id: 'barbell-bench-press' },
+      { id: 'lib_other', name: 'Other' },
     ];
-    expect(dedupeByLibraryId(dup).map((e) => e.id)).toEqual(['ex_1', 'ex_9']);
-    expect(dedupeByLibraryId([...dup].reverse()).map((e) => e.id).sort()).toEqual(['ex_1', 'ex_9']);
+    expect(dedupeByLibraryId(dup).map((e) => e.id)).toEqual(['lib_barbell-bench-press', 'lib_other']);
+    expect(dedupeByLibraryId([...dup].reverse()).map((e) => e.id)).toEqual(['lib_other', 'lib_bench-copy']);
   });
 
   it('slims rows to the fields the app reads and drops empty ones', () => {
