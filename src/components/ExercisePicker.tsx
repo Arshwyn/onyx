@@ -38,7 +38,7 @@ const NO_EXTRAS: PickerExtras = { recents: [], mergedFrom: new Map() };
 // A single shared picker for the Log screen, the routine editor and Trends.
 // Lazy-loaded (see LazyExercisePicker) so none of this is in the main chunk.
 export default function ExercisePicker({ isOpen, onClose, onSelect, exercises, excludeIds, onCreate, title = 'Choose exercise' }: ExercisePickerProps) {
-  // The form sheet is a second sheet on top. While it is open, Escape and Back
+  // The Exercise Guide is a second sheet on top. While it is open, Escape and Back
   // must only close it, not the picker underneath.
   const [formName, setFormName] = useState<string | null>(null);
   const formOpenRef = useRef(false);

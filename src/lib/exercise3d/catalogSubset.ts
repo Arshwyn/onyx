@@ -1,5 +1,5 @@
 // Subset of the talktofit-3d-exercises catalog.json (commit bb23e63e) for the
-// bundled lifts: mistakes (labels shown in the form sheet) and working muscles.
+// bundled lifts: mistakes (labels shown in the Exercise Guide) and working muscles.
 // Regenerate together with the data files when the bundled list changes.
 
 export interface CatalogMistake {
