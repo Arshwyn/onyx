@@ -188,7 +188,7 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
 
   return (
     <div>
-      <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-card border border-border-input bg-black">
+      <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-card border border-border-input bg-bg">
         <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="3D exercise guide" />
         {status === 'loading' && (
           <p className="absolute inset-0 m-0 flex items-center justify-center text-xs text-text-muted">Loading exercise guide...</p>

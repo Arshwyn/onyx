@@ -231,7 +231,7 @@ export default function App() {
   if (!session) return <AuthPage />;
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-black text-white font-sans selection:bg-accent/30">
+    <div className="h-dvh overflow-hidden flex flex-col bg-bg text-white font-sans selection:bg-accent/30">
       {/* Banner and Toast share one fixed-position stack, in normal document
           flow, so the banner pushes Toast down via ordinary layout instead
           of Toast needing a JS-measured offset to avoid being covered by it

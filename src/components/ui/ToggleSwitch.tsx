@@ -29,7 +29,7 @@ export default function ToggleSwitch({ on, onClick, focusable = false }: ToggleS
     >
       <div
         style={{ left: on ? '20px' : '2px' }}
-        className="absolute top-0.5 w-[18px] h-[18px] rounded-pill bg-white transition-[left] duration-150"
+        className="absolute top-0.5 w-[18px] h-[18px] rounded-pill bg-button transition-[left] duration-150"
       />
     </div>
   );

@@ -45,7 +45,7 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4 text-white">
+    <div className="min-h-screen bg-bg flex flex-col items-center justify-center p-4 text-white">
       <h1 className="font-display text-4xl font-black italic uppercase mb-8">Onyx</h1>
       
       <div className="w-full max-w-sm bg-surface-raised p-6 rounded-card border border-border-pill">
@@ -60,7 +60,7 @@ export default function AuthPage() {
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-black border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
+              className="w-full bg-bg border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
               required
             />
           </div>
@@ -73,7 +73,7 @@ export default function AuthPage() {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-black border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
+                className="w-full bg-bg border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
                 required
                 minLength={6}
                 />
@@ -82,7 +82,7 @@ export default function AuthPage() {
 
           <button 
             disabled={loading}
-            className="w-full bg-white text-black font-bold py-3 rounded-card hover:bg-button-hover transition uppercase tracking-widest text-xs"
+            className="w-full bg-button text-bg font-bold py-3 rounded-card hover:bg-button-hover transition uppercase tracking-widest text-xs"
           >
             {loading ? 'Processing...' : (useMagicLink ? 'Send Magic Link' : (isSignUp ? 'Sign Up' : 'Sign In'))}
           </button>

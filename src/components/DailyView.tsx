@@ -760,8 +760,8 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
           <Card alt>
             <MicroLabel className="block mb-1.5">Morning Body Weight</MicroLabel>
             <div className="flex gap-2">
-              <input type="number" placeholder={`0.0 ${weightUnit.toLowerCase()}`} value={weightInput} onChange={(e) => setWeightInput(e.target.value)} className="flex-1 min-w-0 bg-black border border-border-pill rounded-lg p-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
-              <button onClick={handleSaveWeight} className="bg-white text-black font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Save</button>
+              <input type="number" placeholder={`0.0 ${weightUnit.toLowerCase()}`} value={weightInput} onChange={(e) => setWeightInput(e.target.value)} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg p-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+              <button onClick={handleSaveWeight} className="bg-button text-bg font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Save</button>
             </div>
           </Card>
         ))}
@@ -779,7 +779,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
             <MicroLabel className="block mb-1.5">Add Measurement</MicroLabel>
             <div className="flex gap-2 w-full">
               <div className="flex-1 min-w-0 relative">
-                <select value={measurePart} onChange={(e) => setMeasurePart(e.target.value)} className="w-full h-10 bg-black border border-border-pill rounded-lg pl-3 pr-8 text-white text-sm outline-none appearance-none">
+                <select value={measurePart} onChange={(e) => setMeasurePart(e.target.value)} className="w-full h-10 bg-bg border border-border-pill rounded-lg pl-3 pr-8 text-white text-sm outline-none appearance-none">
                   {BODY_PARTS.map(p => <option key={p} value={p}>{p}</option>)}
                 </select>
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted">
@@ -787,9 +787,9 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <input type="number" placeholder={measureUnit.toLowerCase()} value={measureValue} onChange={(e) => setMeasureValue(e.target.value)} className="w-full h-10 bg-black border border-border-pill rounded-lg px-3 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+                <input type="number" placeholder={measureUnit.toLowerCase()} value={measureValue} onChange={(e) => setMeasureValue(e.target.value)} className="w-full h-10 bg-bg border border-border-pill rounded-lg px-3 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
               </div>
-              <button onClick={handleSaveMeasurement} className="h-10 bg-white text-black font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Log</button>
+              <button onClick={handleSaveMeasurement} className="h-10 bg-button text-bg font-bold px-4 rounded-lg text-xs hover:bg-button-hover transition">Log</button>
             </div>
           </Card>
         </>)}
@@ -813,7 +813,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                     {isDone ? (
                       <button onClick={() => handleDeleteCardio(matchedLog.id)} className="text-[9px] font-extrabold uppercase tracking-wide bg-success/15 text-success border border-success/40 px-2 py-0.5 rounded hover:text-danger transition">Done &#10005;</button>
                     ) : (
-                      <button onClick={() => handleCompletePlannedCardio(planned)} className="bg-white text-black font-bold text-[11px] px-3 py-1.5 rounded-lg hover:bg-button-hover transition">Log</button>
+                      <button onClick={() => handleCompletePlannedCardio(planned)} className="bg-button text-bg font-bold text-[11px] px-3 py-1.5 rounded-lg hover:bg-button-hover transition">Log</button>
                     )}
                   </div>
                 );
@@ -938,11 +938,11 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                                             <div key={sIdx} className="flex items-center gap-1.5">
                                                 <span className="text-[10px] text-text-faint w-9 flex-shrink-0">Set {sIdx + 1}</span>
                                                 <div className="flex-1 min-w-0">
-                                                    <input type="number" placeholder={weightUnit.toLowerCase()} value={set.weight} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'weight', e.target.value)} className="w-full bg-black border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                                                    <input type="number" placeholder={weightUnit.toLowerCase()} value={set.weight} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'weight', e.target.value)} className="w-full bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
                                                 </div>
                                                 <span className="text-border-subtle text-[11px]">&times;</span>
                                                 <div className="flex-1 min-w-0">
-                                                    <input type="number" placeholder="reps" value={set.reps} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'reps', e.target.value)} className="w-full bg-black border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                                                    <input type="number" placeholder="reps" value={set.reps} onFocus={() => setFocusedSet({ exId: ex.id, index: sIdx })} onChange={(e) => handleSetChange(ex.id, sIdx, 'reps', e.target.value)} className="w-full bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
                                                 </div>
                                                 <button onClick={() => handleRemoveSet(ex.id, sIdx)} className="w-5 text-text-faint hover:text-danger text-sm leading-none flex-shrink-0">&#10005;</button>
                                             </div>

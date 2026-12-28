@@ -326,7 +326,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
                 type="number"
                 value={val || ''}
                 onChange={(e) => handleTimerChange(idx, e.target.value)}
-                className="w-full bg-black border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition"
+                className="w-full bg-bg border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition"
                 placeholder="0"
               />
             ))}
@@ -382,15 +382,15 @@ function MechanicRangeRow({ label, range, onChange }: { label: string; range: Me
       <MicroLabel className="text-accent-light block mb-1.5">{label}</MicroLabel>
       <div className="grid grid-cols-3 gap-2">
         <div>
-          <input type="number" min="1" value={range.sets || ''} onChange={(e) => onChange('sets', e.target.value)} className="w-full bg-black border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+          <input type="number" min="1" value={range.sets || ''} onChange={(e) => onChange('sets', e.target.value)} className="w-full bg-bg border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
           <span className="block text-center text-[9px] text-text-faint uppercase tracking-wide mt-1">Sets</span>
         </div>
         <div>
-          <input type="number" min="1" value={range.repMin || ''} onChange={(e) => onChange('repMin', e.target.value)} className="w-full bg-black border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+          <input type="number" min="1" value={range.repMin || ''} onChange={(e) => onChange('repMin', e.target.value)} className="w-full bg-bg border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
           <span className="block text-center text-[9px] text-text-faint uppercase tracking-wide mt-1">Min Reps</span>
         </div>
         <div>
-          <input type="number" min="1" value={range.repMax || ''} onChange={(e) => onChange('repMax', e.target.value)} className="w-full bg-black border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+          <input type="number" min="1" value={range.repMax || ''} onChange={(e) => onChange('repMax', e.target.value)} className="w-full bg-bg border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
           <span className="block text-center text-[9px] text-text-faint uppercase tracking-wide mt-1">Max Reps</span>
         </div>
       </div>
@@ -461,7 +461,7 @@ function ProgressionSettingsSheet({ onClose, weightUnit, progressionStep, mechan
         min="0"
         value={step || ''}
         onChange={(e) => handleStepChange(e.target.value)}
-        className="w-full bg-black border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition mb-4"
+        className="w-full bg-bg border border-border-pill rounded-lg py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition mb-4"
         placeholder="5"
       />
 
@@ -499,7 +499,7 @@ function ToggleRow({ label, checked, onChange }: { label: string; checked: boole
 
 function NavRow({ label, subLabel, onClick }: { label: string; subLabel: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="w-full px-3.5 py-3 flex justify-between items-center group hover:bg-black/30 transition">
+    <button onClick={onClick} className="w-full px-3.5 py-3 flex justify-between items-center group hover:bg-bg/30 transition">
       <div className="text-left">
         <span className="block text-sm font-bold text-text-secondary">{label}</span>
         {subLabel && <span className="text-[11px] text-text-muted">{subLabel}</span>}
@@ -530,7 +530,7 @@ function ToggleNavRow({ label, subLabel, checked, onToggle, onOpen }: { label: s
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}
-      className="w-full px-3.5 py-3 flex justify-between items-center group hover:bg-black/30 transition cursor-pointer"
+      className="w-full px-3.5 py-3 flex justify-between items-center group hover:bg-bg/30 transition cursor-pointer"
     >
       <div className="text-left min-w-0">
         <span className="block text-sm font-bold text-text-secondary">{label}</span>
@@ -559,7 +559,7 @@ function RoutineManagerLoadingFallback({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 bg-black/70 z-[55] flex items-end" onClick={onClose}>
+    <div className="fixed inset-0 bg-bg/70 z-[55] flex items-end" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -668,10 +668,10 @@ function ProfileSheet({ onClose, profile, setProfile }: ProfileSheetProps) {
       </div>
 
       <MicroLabel muted className="block mb-1.5">Name</MicroLabel>
-      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-3.5" />
+      <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-3.5" />
 
       <MicroLabel muted className="block mb-1.5">Email</MicroLabel>
-      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={profile.email} className="w-full bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-3.5" />
+      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={profile.email} className="w-full bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-3.5" />
 
       <div className="w-full h-px bg-border mb-3.5"></div>
 
@@ -685,10 +685,10 @@ function ProfileSheet({ onClose, profile, setProfile }: ProfileSheetProps) {
       {showPasswordFields && (
         <>
           <MicroLabel muted className="block mb-1.5">New Password</MicroLabel>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-3.5" />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-3.5" />
 
           <MicroLabel muted className="block mb-1.5">Confirm Password</MicroLabel>
-          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-4" />
+          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition mb-4" />
         </>
       )}
 
@@ -769,7 +769,7 @@ function CustomExercisesSheet({ onClose }: { onClose: () => void }) {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') handleAdd(); }}
-          className="flex-1 min-w-0 bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition"
+          className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition"
           placeholder="Exercise name"
         />
         <button onClick={handleAdd} className="bg-accent text-white font-extrabold text-xs uppercase tracking-wide px-4 rounded-lg hover:bg-accent-light transition">Add</button>
@@ -787,7 +787,7 @@ function CustomExercisesSheet({ onClose }: { onClose: () => void }) {
           <div className="text-center text-text-muted text-sm italic py-4">No custom exercises added yet.</div>
         ) : (
           customExercises.map((ex) => (
-            <div key={ex.id} className="flex justify-between items-center bg-black/30 border border-border px-3 py-2.5 rounded-lg">
+            <div key={ex.id} className="flex justify-between items-center bg-bg/30 border border-border px-3 py-2.5 rounded-lg">
               <div className="min-w-0">
                 <span className="block text-sm font-bold text-text-secondary truncate">{ex.name}</span>
                 {ex.mechanic && <span className="text-[10px] text-text-faint uppercase tracking-wide">{ex.mechanic}</span>}

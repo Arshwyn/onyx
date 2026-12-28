@@ -190,7 +190,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
                 const key = pairKey(p);
                 const preview = previewFor(p);
                 return (
-                  <li key={key} className="bg-black/30 border border-border rounded-lg px-3 py-2.5">
+                  <li key={key} className="bg-bg/30 border border-border rounded-lg px-3 py-2.5">
                     <label className="flex items-start gap-2.5 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
@@ -226,7 +226,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
               <button
                 onClick={downloadBackup}
                 disabled={!rows || selected.length === 0}
-                className="w-full min-h-[44px] bg-field border border-border-input text-text-secondary font-bold text-xs uppercase tracking-wide rounded-lg hover:bg-black/40 transition disabled:opacity-40"
+                className="w-full min-h-[44px] bg-field border border-border-input text-text-secondary font-bold text-xs uppercase tracking-wide rounded-lg hover:bg-bg/40 transition disabled:opacity-40"
               >
                 {backedUp ? 'Backup downloaded' : '1. Download backup (JSON)'}
               </button>
@@ -248,7 +248,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
                 aria-label="Custom exercise to merge"
                 value={manualCustomId}
                 onChange={(e) => setManualCustomId(e.target.value)}
-                className="w-full mt-1.5 bg-black border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-none focus:border-accent"
+                className="w-full mt-1.5 bg-bg border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-none focus:border-accent"
               >
                 <option value="">Choose a custom exercise</option>
                 {customs.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
@@ -259,7 +259,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
                 value={manualQuery}
                 onChange={(e) => setManualQuery(e.target.value)}
                 placeholder="Search the library"
-                className="w-full mt-2 bg-black border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-none focus:border-accent"
+                className="w-full mt-2 bg-bg border border-border-pill rounded-lg px-2.5 py-2.5 text-white text-[13px] outline-none focus:border-accent"
               />
               {manualTargets.length > 0 && (
                 <ul className="mt-1.5 space-y-1 list-none p-0">
@@ -267,7 +267,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
                     <li key={t.id}>
                       <button
                         onClick={() => addManual(t)}
-                        className="w-full min-h-[44px] text-left px-3 bg-black/30 border border-border rounded-lg text-sm text-text-secondary hover:bg-black/50"
+                        className="w-full min-h-[44px] text-left px-3 bg-bg/30 border border-border rounded-lg text-sm text-text-secondary hover:bg-bg/50"
                       >
                         {t.name}
                         {t.equipment ? <span className="text-[11px] text-text-muted"> · {t.equipment}</span> : null}
@@ -284,7 +284,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
               <MicroLabel>Merged</MicroLabel>
               <ul className="space-y-1.5 mt-1.5 list-none p-0">
                 {merges.map((m) => (
-                  <li key={m.id} className="flex items-center justify-between gap-2 bg-black/30 border border-border rounded-lg px-3 py-2">
+                  <li key={m.id} className="flex items-center justify-between gap-2 bg-bg/30 border border-border rounded-lg px-3 py-2">
                     <span className="min-w-0 text-sm text-text-secondary break-words">
                       {m.custom_exercise_name}
                       <span className="block text-[11px] text-text-muted">

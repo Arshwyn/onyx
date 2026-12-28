@@ -294,7 +294,7 @@ export default function HistoryView() {
                     </div>
                   </div>
                   {(item.sets || []).map((set, idx) => (
-                    <div key={idx} className="flex justify-between font-mono text-[11px] text-text-tertiary py-0.5 border-t border-white/5 first:border-0">
+                    <div key={idx} className="flex justify-between font-mono text-[11px] text-text-tertiary py-0.5 border-t border-text-primary/5 first:border-0">
                       <span className="text-text-faint">Set {idx + 1}</span>
                       <span>{set.weight} {weightUnit} &times; {set.reps}</span>
                     </div>
@@ -320,9 +320,9 @@ export default function HistoryView() {
                   {editingLog.sets.map((set, index) => (
                     <div key={index} className="flex items-center gap-1.5">
                       <span className="text-[10px] text-text-faint w-9 flex-shrink-0">Set {index + 1}</span>
-                      <input type="number" value={set.weight} onChange={(e) => updateEditSet(index, 'weight', e.target.value)} placeholder={weightUnit} className="flex-1 min-w-0 bg-black border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                      <input type="number" value={set.weight} onChange={(e) => updateEditSet(index, 'weight', e.target.value)} placeholder={weightUnit} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
                       <span className="text-border-subtle text-[11px]">&times;</span>
-                      <input type="number" value={set.reps} onChange={(e) => updateEditSet(index, 'reps', e.target.value)} placeholder="reps" className="flex-1 min-w-0 bg-black border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                      <input type="number" value={set.reps} onChange={(e) => updateEditSet(index, 'reps', e.target.value)} placeholder="reps" className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
                       <button onClick={() => removeEditSet(index)} className="w-5 text-text-faint hover:text-danger text-sm leading-none flex-shrink-0">&#10005;</button>
                     </div>
                   ))}
@@ -340,11 +340,11 @@ export default function HistoryView() {
                 <div className="flex gap-2 mb-4">
                   <div className="flex-1 min-w-0">
                     <MicroLabel className="block mb-1.5">Duration (min)</MicroLabel>
-                    <input type="number" value={editingLog.duration} onChange={(e) => setEditingLog({ ...editingLog, duration: e.target.value })} className="w-full box-border bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+                    <input type="number" value={editingLog.duration} onChange={(e) => setEditingLog({ ...editingLog, duration: e.target.value })} className="w-full box-border bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <MicroLabel className="block mb-1.5">Distance</MicroLabel>
-                    <input type="number" value={editingLog.distance || ''} onChange={(e) => setEditingLog({ ...editingLog, distance: e.target.value })} placeholder={distUnit} className="w-full box-border bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+                    <input type="number" value={editingLog.distance || ''} onChange={(e) => setEditingLog({ ...editingLog, distance: e.target.value })} placeholder={distUnit} className="w-full box-border bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
                   </div>
                 </div>
               </>

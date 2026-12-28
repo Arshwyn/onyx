@@ -302,9 +302,9 @@ export default function WorkoutLogger() {
                   {sets.map((set, index) => (
                     <div key={index} className="flex items-center gap-1.5">
                       <span className="text-[10px] text-text-faint w-9 flex-shrink-0">Set {index + 1}</span>
-                      <input type="number" placeholder={weightUnit} value={set.weight} onChange={(e) => handleSetChange(index, 'weight', e.target.value)} className="flex-1 min-w-0 bg-black border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                      <input type="number" placeholder={weightUnit} value={set.weight} onChange={(e) => handleSetChange(index, 'weight', e.target.value)} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
                       <span className="text-border-subtle text-[11px]">&times;</span>
-                      <input type="number" placeholder="reps" value={set.reps} onChange={(e) => handleSetChange(index, 'reps', e.target.value)} className="flex-1 min-w-0 bg-black border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
+                      <input type="number" placeholder="reps" value={set.reps} onChange={(e) => handleSetChange(index, 'reps', e.target.value)} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-md px-2 py-1.5 text-white text-center font-mono text-xs outline-none focus:border-accent transition" />
                       <button onClick={() => handleRemoveSet(index)} className="w-5 text-text-faint hover:text-danger text-sm leading-none flex-shrink-0">&#10005;</button>
                     </div>
                   ))}
@@ -345,8 +345,8 @@ export default function WorkoutLogger() {
               ))}
             </div>
             <div className="flex gap-2 mb-3">
-              <input type="number" value={cardioDuration} onChange={(e) => setCardioDuration(e.target.value)} placeholder="minutes" className="flex-1 min-w-0 bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
-              <input type="number" value={cardioDistance} onChange={(e) => setCardioDistance(e.target.value)} placeholder={`${distUnit} (opt)`} className="flex-1 min-w-0 bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+              <input type="number" value={cardioDuration} onChange={(e) => setCardioDuration(e.target.value)} placeholder="minutes" className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
+              <input type="number" value={cardioDistance} onChange={(e) => setCardioDistance(e.target.value)} placeholder={`${distUnit} (opt)`} className="flex-1 min-w-0 bg-bg border border-border-pill rounded-lg px-2.5 py-2 text-white font-mono text-[13px] outline-none focus:border-accent transition" />
             </div>
             <button onClick={saveCardio} disabled={isSubmitting} className="w-full bg-accent text-white font-extrabold text-xs uppercase tracking-wide py-2.5 rounded-lg hover:bg-accent-light transition disabled:opacity-60">
               {isSubmitting ? 'Saving...' : 'Log Cardio'}
