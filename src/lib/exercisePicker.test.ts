@@ -244,6 +244,13 @@ describe('nameTaken', () => {
     expect(nameTaken('My  Bench!', LIST, ['My Bench'])).toBe(true);
   });
 
+  it('ignores accents, so an accented name matches its plain spelling and nothing else', () => {
+    const list = [ex('x', 'Développé Couché'), ex('y', 'D Velopp')];
+    expect(nameTaken('developpe couche', list)).toBe(true);
+    expect(nameTaken('DÉVELOPPÉ-COUCHÉ', list)).toBe(true);
+    expect(nameTaken('Développé', [ex('y', 'D Velopp')])).toBe(false);
+  });
+
   it('is false for a new name and for a query with only punctuation', () => {
     expect(nameTaken('Zercher Squat', LIST, ['My Bench'])).toBe(false);
     expect(nameTaken('', LIST)).toBe(false);
@@ -256,6 +263,14 @@ describe('highlightRange', () => {
     const r = highlightRange(name, q);
     return r ? name.slice(r[0], r[1]) : null;
   };
+
+  it('matches across accents, precomposed or decomposed, keeping the whole letter', () => {
+    expect(mark('Développé Couché', 'developpe')).toBe('Développé');
+    expect(mark('Développé Couché', 'couché')).toBe('Couché');
+    const decomposed = 'Développé Couché'.normalize('NFD');
+    expect(mark(decomposed, 'developpe')).toBe('Développé'.normalize('NFD'));
+    expect(mark(decomposed, 'couche')).toBe('Couché'.normalize('NFD'));
+  });
 
   it('matches ignoring case', () => {
     expect(mark('Barbell Bench Press', 'BENCH')).toBe('Bench');

@@ -21,7 +21,7 @@ const meta = { commit: 'abc123', catalogSha256: 'f'.repeat(64) }
 
 describe('normalizeName', () => {
   it('matches the app normaliser', () => {
-    for (const n of ['  Bench   PRESS ', 'Lat Pull-Down', 'Barbell (Back) Squat!', 'World’s Greatest Stretch', '']) {
+    for (const n of ['  Bench   PRESS ', 'Lat Pull-Down', 'Barbell (Back) Squat!', 'World’s Greatest Stretch', 'Développé Couché', '']) {
       expect(normalizeName(n)).toBe(normalizeExerciseName(n))
     }
   })

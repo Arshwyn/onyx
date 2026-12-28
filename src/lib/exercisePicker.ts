@@ -5,7 +5,7 @@
 // for ~700 rows). Every field the master-list migration adds is optional, so
 // the same code works on the pre-migration list.
 import type { Exercise, WorkoutLog } from '../types';
-import { normalizeExerciseName } from './exercise3d/catalogIndex';
+import { foldDiacritics, normalizeExerciseName } from './exercise3d/catalogIndex';
 import { isCustomExerciseId } from './exerciseIds';
 
 /** Rows drawn before "Show more". */
@@ -147,7 +147,8 @@ export const highlightRange = (name: string, query: string): [number, number] | 
   let norm = '';
   const origin: number[] = [];
   for (let i = 0; i < name.length; i++) {
-    for (const c of name[i].toLowerCase()) {
+    // A lone combining mark folds to nothing and so never splits a word.
+    for (const c of foldDiacritics(name[i].toLowerCase())) {
       if (/[a-z0-9]/.test(c)) {
         norm += c;
         origin.push(i);
@@ -159,7 +160,10 @@ export const highlightRange = (name: string, query: string): [number, number] | 
   }
   const at = norm.indexOf(q);
   if (at < 0) return null;
-  return [origin[at], origin[at + q.length - 1] + 1];
+  let end = origin[at + q.length - 1] + 1;
+  // Keep the accents of a decomposed name with their letter.
+  while (end < name.length && /\p{M}/u.test(name[end])) end++;
+  return [origin[at], end];
 };
 
 export interface FacetOption {

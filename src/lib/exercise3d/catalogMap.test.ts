@@ -8,6 +8,11 @@ import {
 } from './catalogMap'
 
 describe('normalizeExerciseName', () => {
+  it('strips diacritics from precomposed and decomposed names', () => {
+    expect(normalizeExerciseName('Développé Couché')).toBe('developpe couche')
+    expect(normalizeExerciseName('Développé'.normalize('NFD'))).toBe('developpe')
+  })
+
   it('lowercases, trims and collapses whitespace', () => {
     expect(normalizeExerciseName('  Bench   PRESS ')).toBe('bench press')
   })

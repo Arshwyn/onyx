@@ -30,10 +30,14 @@ export interface CatalogIndex {
   redirects: Record<string, string>
 }
 
-/** Lowercase, trim, drop punctuation and dashes, collapse whitespace. */
+/** Splits letters from their accents (NFD) and drops the accents. */
+export function foldDiacritics(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '')
+}
+
+/** Lowercase, drop accents, punctuation and dashes, collapse whitespace, trim. */
 export function normalizeExerciseName(name: string): string {
-  return name
-    .toLowerCase()
+  return foldDiacritics(name.toLowerCase())
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
