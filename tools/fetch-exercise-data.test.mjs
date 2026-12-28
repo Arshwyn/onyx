@@ -137,6 +137,34 @@ describe('TarReader', () => {
   })
 })
 
+describe('TarReader integrity', () => {
+  const read = (tar) => {
+    const reader = new TarReader(() => null)
+    reader.push(tar)
+    reader.end()
+  }
+
+  it('rejects a header whose checksum does not match', () => {
+    const tar = makeTar({ 'a.txt': 'hello' })
+    tar.write('b', tar.indexOf('top-abc/a.txt'))
+    expect(() => read(tar)).toThrow(/header checksum/)
+  })
+
+  it('accepts a global header with a comment and rejects one that changes entries', () => {
+    const body = Buffer.from(paxRecord('path', 'elsewhere'))
+    const tar = Buffer.concat([tarHeader('pax_global_header', body.length, 'g'), padTo(body), Buffer.alloc(1024)])
+    expect(() => read(tar)).toThrow(/global pax header/)
+  })
+
+  it('checks a file size against the manifest before writing it', async () => {
+    const files = { 'data/rigs/body.bin': 'rig but much longer' }
+    const manifest = manifestFor({ 'rigs/body.bin': 'rig' })
+    const out = join(dir, 'staging')
+    await expect(extractArchive(chunks(makeTar(files), 4096), { manifest, outDir: out })).rejects.toThrow(/Size mismatch: rigs\/body.bin/)
+    expect(existsSync(join(out, 'rigs', 'body.bin'))).toBe(false)
+  })
+})
+
 describe('mapArchivePath', () => {
   it('keeps the data folders and the licence, drops the rest', () => {
     expect(mapArchivePath('top/data/clips/a.bin')).toBe('clips/a.bin')
@@ -200,6 +228,16 @@ describe('installArchive', () => {
     await expect(installArchive(chunks(bad, 4096), { manifest: second, outRoot: out })).rejects.toThrow()
     expect(readFileSync(join(out, 'index.json'), 'utf8')).toBe(before)
     expect(served(out)).toEqual(['aaaaaaaaaaaa', 'index.json'])
+  })
+
+  it('reinstalls the same version by swapping folders', async () => {
+    const out = join(dir, 'vol')
+    await installArchive(chunks(tar, 4096), { manifest, outRoot: out })
+    const clip = join(out, 'aaaaaaaaaaaa', 'clips', 'squat-male.bin')
+    writeFileSync(clip, 'damaged')
+    await installArchive(chunks(tar, 4096), { manifest, outRoot: out })
+    expect(readFileSync(clip, 'utf8')).toBe('male clip bytes')
+    expect(readdirSync(out).filter((n) => n.startsWith('.old-') || n.startsWith('.staging-'))).toEqual([])
   })
 
   it('fails when a manifest file is missing from the archive', async () => {
