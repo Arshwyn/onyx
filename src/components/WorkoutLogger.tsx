@@ -12,6 +12,7 @@ import MicroLabel from './ui/MicroLabel';
 import SegmentedToggle from './ui/SegmentedToggle';
 import Pill from './ui/Pill';
 import DatePill from './ui/DatePill';
+import { palette, withAlpha } from '../lib/palette';
 import type { Exercise, SetEntry } from '../types';
 
 interface ModalConfig {
@@ -259,8 +260,8 @@ export default function WorkoutLogger() {
 
       <SegmentedToggle
         options={[
-          { value: 'lifting', label: 'Lifting', activeBg: '#27272a', activeColor: '#ffffff' },
-          { value: 'cardio', label: 'Cardio', activeBg: 'rgba(59,130,246,0.2)', activeColor: '#93c5fd' },
+          { value: 'lifting', label: 'Lifting', activeBg: palette.borderPill, activeColor: palette.textPrimary },
+          { value: 'cardio', label: 'Cardio', activeBg: withAlpha(palette.accent, 0.2), activeColor: palette.accentLighter },
         ]}
         value={mode}
         onChange={setMode}
