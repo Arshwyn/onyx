@@ -833,7 +833,9 @@ export interface ExerciseMerge {
     library_exercise_id: string;
     library_id: string;
     workout_log_ids: unknown[];
-    routine_changes: { routine_id: Id; originals: unknown[] }[];
+    // positions and rest are absent on merges recorded before migration
+    // 202612300000_unmerge_by_position; only the database reads them.
+    routine_changes: { routine_id: Id; originals: unknown[]; positions?: number[]; rest?: unknown[] }[];
     skipped: { routines?: unknown[] };
     created_at: string;
     undone_at: string | null;
