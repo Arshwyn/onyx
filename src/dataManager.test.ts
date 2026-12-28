@@ -855,6 +855,14 @@ describe('getMergeSupport', () => {
     expect(await getMergeSupport()).toBe(true);
   });
 
+  it('remembers a negative answer from a completed probe', async () => {
+    probe('exercise_merges');
+    expect(await getMergeSupport()).toBe(false);
+    mockSupabase.from.mockClear();
+    expect(await getMergeSupport()).toBe(false);
+    expect(mockSupabase.from).not.toHaveBeenCalled();
+  });
+
   it('remembers a positive answer', async () => {
     probe(null);
     await getMergeSupport();

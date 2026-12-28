@@ -844,14 +844,18 @@ export interface UnmergeReport {
 }
 
 let mergeSupportKnown = false;
+let mergeSupportMissing = false;
 
 /**
  * True when migrations A and B are applied (library_id on both exercise tables
- * and the ledger table are readable). Only a positive answer is remembered, so a
- * failed probe (offline, migration not applied yet) is retried the next time.
+ * and the ledger table are readable). A positive answer and a completed probe
+ * that returned errors (migration not applied) are both remembered for the
+ * session, so repeated calls make no queries. A probe that throws (offline) is
+ * not remembered and is retried the next time.
  */
 export const getMergeSupport = async (): Promise<boolean> => {
     if (mergeSupportKnown) return true;
+    if (mergeSupportMissing) return false;
     try {
         const [g, c, m] = await Promise.all([
             supabase.from('global_exercises').select('library_id').limit(1),
@@ -859,14 +863,15 @@ export const getMergeSupport = async (): Promise<boolean> => {
             supabase.from('exercise_merges').select('id').limit(1),
         ]);
         mergeSupportKnown = !g.error && !c.error && !m.error;
+        mergeSupportMissing = !mergeSupportKnown;
     } catch {
         mergeSupportKnown = false;
     }
     return mergeSupportKnown;
 };
 
-/** For tests: forget a remembered positive probe. */
-export const resetMergeSupport = (): void => { mergeSupportKnown = false; };
+/** For tests: forget a remembered probe result. */
+export const resetMergeSupport = (): void => { mergeSupportKnown = false; mergeSupportMissing = false; };
 
 export const getMerges = async (): Promise<ExerciseMerge[]> => {
     const { data, error } = await supabase
