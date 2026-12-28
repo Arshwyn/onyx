@@ -15,6 +15,7 @@ import {
   facetOptions,
   filterExercises,
   muscleOf,
+  nameTaken,
   type PickerResult,
 } from '../lib/exercisePicker';
 import { loadPickerExtras, type PickerExtras } from '../lib/pickerData';
@@ -128,7 +129,10 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
   const poolIds = useMemo(() => new Set(pool.map((e) => String(e.id))), [pool]);
   const recents = idle ? extras.recents.filter((e) => poolIds.has(String(e.id))) : [];
   const shown = results.slice(0, limit);
-  const exactExists = results.some((r) => r.rank === 'exact') || exercises.some((e) => e.name.trim().toLowerCase() === trimmed.toLowerCase());
+  const taken = useMemo(
+    () => nameTaken(trimmed, exercises, [...extras.mergedFrom.values()].flat()),
+    [trimmed, exercises, extras.mergedFrom],
+  );
 
   const changeQuery = (value: string) => {
     setQuery(value);
@@ -171,7 +175,7 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
     />
   );
 
-  const createBlock = onCreate && trimmed ? (
+  const createBlock = onCreate && trimmed && !taken ? (
     <div className="mt-2.5">
       <div className="flex items-center gap-1.5 mb-1.5">
         <MicroLabel muted>Type</MicroLabel>
@@ -310,7 +314,7 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
                 Show more ({results.length - shown.length} left)
               </button>
             )}
-            {onCreate && trimmed && !exactExists && createBlock}
+            {createBlock}
           </>
         )}
       </div>

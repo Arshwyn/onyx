@@ -238,6 +238,20 @@ describe('ExercisePicker', () => {
       expect(screen.queryByRole('button', { name: /Create custom exercise/ })).not.toBeInTheDocument();
     });
 
+    it('is hidden for a punctuation or case variant of a name, an alias or a merged custom name', async () => {
+      extrasMock.mockResolvedValue({ recents: [], mergedFrom: new Map([['bench', ['My Bench']]]) });
+      renderPicker({ onCreate: vi.fn() });
+      const box = screen.getByRole('searchbox');
+      for (const typed of ['dumbbell-curl!', 'FLAT BENCH', 'my  bench']) {
+        await userEvent.clear(box);
+        await userEvent.type(box, typed);
+        expect(screen.queryByRole('button', { name: /Create custom exercise/ })).not.toBeInTheDocument();
+      }
+      await userEvent.clear(box);
+      await userEvent.type(box, 'zercher squat');
+      expect(screen.getByRole('button', { name: 'Create custom exercise: zercher squat' })).toBeInTheDocument();
+    });
+
     it('is not offered when the host gives no onCreate', async () => {
       renderPicker();
       await userEvent.type(screen.getByRole('searchbox'), 'zzz');
