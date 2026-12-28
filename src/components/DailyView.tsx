@@ -914,9 +914,9 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                             )}
                         </div>
 
-                        {(canShowForm(ex.name) || isComplete || isSkipped) && (
+                        {((isPending && canShowForm(ex.name)) || isComplete || isSkipped) && (
                             <div className="text-right flex-shrink-0 flex items-center gap-1">
-                                {canShowForm(ex.name) && (
+                                {isPending && canShowForm(ex.name) && (
                                     <ShowFormButton exerciseName={ex.name} onOpen={() => setFormExerciseName(ex.name)} />
                                 )}
                                 {(isComplete || isSkipped) && (
