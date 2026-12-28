@@ -15,6 +15,7 @@ function token(path: string): string {
 const MIRRORS: Record<keyof typeof palette, string> = {
   accent: 'accent',
   accentLight: 'accent.light',
+  accentLighter: 'accent.lighter',
   surface: 'surface',
   borderPill: 'border.pill',
   borderSubtle: 'border.subtle',
