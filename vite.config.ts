@@ -10,6 +10,23 @@ import {
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries get their own chunks, which keeps every chunk under Vite's
+        // 500 kB limit. The three.js chunks are named "three-*" so the service
+        // worker can treat them like the lazy player that is their only user.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+            { name: 'three-core', test: /node_modules[\\/]three[\\/]build[\\/]three\.core/ },
+            { name: 'three-render', test: /node_modules[\\/]three[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -50,7 +67,7 @@ export default defineConfig({
         // precached. Like the clips and rigs under /exercise-3d/, it is cached
         // at runtime the first time the form sheet opens, so only what was
         // actually viewed is stored and it then works offline.
-        globIgnores: ['**/ExerciseFormPlayer-*.js'],
+        globIgnores: ['**/ExerciseFormPlayer-*.js', '**/three-*.js'],
         // A missing 3D data file must be a real 404, not the app shell.
         navigateFallbackDenylist: [/^\/exercise-3d\//],
         runtimeCaching: [
@@ -83,11 +100,11 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: ({ url }) => /^\/assets\/ExerciseFormPlayer-[^/]+\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => /^\/assets\/(ExerciseFormPlayer|three-core|three-render)-[^/]+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'exercise-3d-code',
-              expiration: { maxEntries: 3 },
+              expiration: { maxEntries: 9 },
               cacheableResponse: { statuses: [200] },
             },
           },
