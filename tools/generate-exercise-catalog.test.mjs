@@ -199,7 +199,10 @@ describe('master list migration (migration A)', () => {
 
   it('claims the seven original ex_* rows plus the eight short default names (the back-fill rule)', () => {
     // Mirrors _ex_match in the migration: one library candidate per ex_* row, one ex_* row per library exercise.
-    const globals = ['Squat', 'Bench Press', 'Deadlift', 'Overhead Press', 'Dips', 'Lateral Raise', 'Leg Press', 'Dumbbell Row', 'Lunges', 'Pull Up', 'Bicep Curl', 'Tricep Extension', 'Leg Curl', 'Calf Raise', 'Face Pull']
+    const retire = read('../supabase/migrations/202612290000_retire_default_exercises.sql')
+    const rows = [...retire.matchAll(/^ {2}\('(ex_\d+)', '([^']+)', '([^']+)'\)[,;]$/gm)].map((m) => [m[2], m[3]])
+    expect(rows).toHaveLength(15)
+    const globals = rows.map(([name]) => name)
     const cand = []
     for (const g of globals) {
       for (const e of catalog.exercises) {
@@ -207,23 +210,7 @@ describe('master list migration (migration A)', () => {
       }
     }
     const claimed = cand.filter(([g, l]) => cand.filter((c) => c[0] === g).length === 1 && cand.filter((c) => c[1] === l).length === 1)
-    expect(claimed).toEqual([
-      ['Squat', 'barbell-squat'],
-      ['Bench Press', 'barbell-bench-press'],
-      ['Deadlift', 'barbell-deadlift'],
-      ['Overhead Press', 'barbell-overhead-press'],
-      ['Dips', 'parallel-bar-dips'],
-      ['Lateral Raise', 'dumbbell-lateral-raise'],
-      ['Leg Press', 'machine-leg-press'],
-      ['Dumbbell Row', 'dumbbell-row-unilateral'],
-      ['Lunges', 'dumbbell-alternating-forward-lunge'],
-      ['Pull Up', 'pull-ups'],
-      ['Bicep Curl', 'dumbbell-curl'],
-      ['Tricep Extension', 'cable-rope-pushdown'],
-      ['Leg Curl', 'seated-leg-curl'],
-      ['Calf Raise', 'machine-seated-calf-raise'],
-      ['Face Pull', 'cable-rope-face-pulls'],
-    ])
+    expect(claimed).toEqual(rows)
   })
 
   it('renders deterministically', () => {
