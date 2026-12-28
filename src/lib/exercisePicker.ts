@@ -111,6 +111,27 @@ export const filterExercises = (index: readonly IndexedExercise[], filters: Pick
   return out;
 };
 
+/**
+ * True when the typed name is already used: its normalised form equals the
+ * normalised name or alias of any exercise, or the name of a custom exercise
+ * that was merged into a library one. Case, punctuation and spacing do not
+ * matter; a query with nothing left after normalising is never taken.
+ */
+export const nameTaken = (
+  query: string,
+  exercises: readonly Exercise[],
+  mergedNames: Iterable<string> = [],
+): boolean => {
+  const q = normalizeExerciseName(query);
+  if (!q) return false;
+  for (const e of exercises) {
+    if (normalizeExerciseName(e.name) === q) return true;
+    if ((e.aliases ?? []).some((a) => normalizeExerciseName(a) === q)) return true;
+  }
+  for (const name of mergedNames) if (normalizeExerciseName(name) === q) return true;
+  return false;
+};
+
 export interface FacetOption {
   value: string;
   count: number;

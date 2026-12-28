@@ -5,6 +5,7 @@ import {
   facetOptions,
   filterExercises,
   muscleOf,
+  nameTaken,
   recentExerciseIds,
   recentExercises,
 } from './exercisePicker';
@@ -222,5 +223,29 @@ describe('recentExercises', () => {
 
   it('matches numeric custom ids against stringified ids', () => {
     expect(recentExercises(['12'], [ex('12', 'Mine')]).map((e) => e.name)).toEqual(['Mine']);
+  });
+});
+
+describe('nameTaken', () => {
+  it('matches a name ignoring case, punctuation and spacing', () => {
+    expect(nameTaken('barbell bench press', LIST)).toBe(true);
+    expect(nameTaken('  BARBELL-bench   press! ', LIST)).toBe(true);
+    expect(nameTaken('Romanian Deadlift', LIST)).toBe(true);
+  });
+
+  it('matches an alias', () => {
+    expect(nameTaken('Flat Bench', LIST)).toBe(true);
+    expect(nameTaken('OHP!', LIST)).toBe(true);
+  });
+
+  it('matches the name of a custom exercise merged into a library one', () => {
+    expect(nameTaken('my bench', LIST)).toBe(false);
+    expect(nameTaken('My  Bench!', LIST, ['My Bench'])).toBe(true);
+  });
+
+  it('is false for a new name and for a query with only punctuation', () => {
+    expect(nameTaken('Zercher Squat', LIST, ['My Bench'])).toBe(false);
+    expect(nameTaken('', LIST)).toBe(false);
+    expect(nameTaken('--', [ex('x', '!!')], ['??'])).toBe(false);
   });
 });
