@@ -20,7 +20,7 @@ All tokens are defined in `tailwind.config.js` under `theme.extend.colors`.
 
 | Token | Value | Role |
 |---|---|---|
-| `bg` | `#000000` | Page background (the app shell uses `bg-black`) |
+| `bg` | `#000000` | Page background (the app shell uses `bg-bg`) |
 | `surface` | `#111114` | Cards, bottom sheets, menus |
 | `surface-alt` | `#0d0d0f` | Subtle card variant (rest state, add forms) |
 | `surface-raised` | `#18181b` | Segmented toggle track, auth card, ConfirmModal panel, info toast (at 90%), form player controls |
@@ -47,6 +47,7 @@ All tokens are defined in `tailwind.config.js` under `theme.extend.colors`.
 | `success-bg` | `#0e1f14` | Background of logged rows |
 | `success-border` | `#14532d` | Border of logged rows |
 | `warning` | `#fb923c` | Warning/swapped colour |
+| `button` | `#ffffff` | Fill of the white primary buttons and the toggle knob (text on it is `text-bg`) |
 | `button-text` | `#d4d4d8` | ConfirmModal alert-mode OK text |
 | `button-hover` | `#e5e7eb` | Hover fill of the white primary buttons |
 | `banner-bg` | `#78350f` | Offline banner background (at 95%) |
@@ -95,16 +96,16 @@ Micro-label style (`MicroLabel`): 10px, bold, uppercase, `tracking-[0.06em]`, `t
 ## Component patterns
 
 - Bottom nav (`App.tsx`): fixed, z-50, background `nav` with `backdrop-blur-md`, 1px top border, bottom padding `max(0.5rem, env(safe-area-inset-bottom))`. Five tabs in order: History, Log, Today, Trends, Settings. Today is a raised 56px (`w-14 h-14`) accent circle with `shadow-glow` and a white icon, always filled. The other four show an icon (inactive colour `nav-inactive`, active `text-primary`) and a small accent dot under the icon when active.
-- BottomSheet: z-55, scrim `bg-black/70`, surface background, `border-border-input` top edge, top radius 20px, uppercase italic display title, a close button. Closes on Escape, the browser back gesture and a backdrop tap.
+- BottomSheet: z-55, scrim `bg-bg/70`, surface background, `border-border-input` top edge, top radius 20px, uppercase italic display title, a close button. Closes on Escape, the browser back gesture and a backdrop tap.
 - Plate calculator: lives in a BottomSheet. Bar-weight chips (mono `Pill`s) in a horizontally scrolling row, a 26px mono accent target, and a per-side plate list in mono. Plate sets: lbs 45, 35, 25, 10, 5, 2.5; kg 25, 20, 15, 10, 5, 2.5, 1.25.
-- Exercise guide sheet (Log screen, "Exercise Guide"): a BottomSheet holding a 4:3 black canvas (`bg-black`, transparent WebGL background, `border-input` hairline) with the player's working-muscle highlight in `accent`. Below it, `SegmentedToggle`s for male/female, correct form (`success` text) versus common mistake (`danger` text; the chosen mistake is a `danger-bg`/`danger-border` chip), a play/pause row with frame-step buttons, a scrub slider, and 0.25x/0.5x/1x speed. All touch targets are at least 44px. The "Exercise Guide" text button matches "Change" (accent-light, 11px bold). Today shows it only on open (pending) exercise cards and hides it on completed and skipped ones. Why a sheet and not a page: it keeps the entry form and its sets on screen behind it.
+- Exercise guide sheet (Log screen, "Exercise Guide"): a BottomSheet holding a 4:3 black canvas (`bg-bg`, transparent WebGL background, `border-input` hairline) with the player's working-muscle highlight in `accent`. Below it, `SegmentedToggle`s for male/female, correct form (`success` text) versus common mistake (`danger` text; the chosen mistake is a `danger-bg`/`danger-border` chip), a play/pause row with frame-step buttons, a scrub slider, and 0.25x/0.5x/1x speed. All touch targets are at least 44px. The "Exercise Guide" text button matches "Change" (accent-light, 11px bold). Today shows it only on open (pending) exercise cards and hides it on completed and skipped ones. Why a sheet and not a page: it keeps the entry form and its sets on screen behind it.
 - Review Matches sheet (Settings, only when the master-list migrations are applied): a scrollable BottomSheet that reviews, never applies on open. A micro-labelled list of proposed merges, each a 44px-tall row with a checkbox (accent), "custom into library" in `text-secondary`, and a caption in `text-muted` naming the match kind and the dry-run counts ("1 log, 1 routine move; 1 stay"). Below it two full-width 44px buttons in order: a quiet bordered "1. Download backup (JSON)" and the accent "2. Apply N merges", disabled (40% opacity) until the backup of the current selection is downloaded; the result line is `success` text. Then a manual picker (a select and a search field with 44px result rows) and a "Merged" list with an accent "Undo" per row. Why this shape: merging touches real history, so the safe path is the only visible path, and undo sits next to what it undoes.
 - Exercise picker (Log screen, routine editor, Trends): a `BottomSheet` with `fullHeight` (a column nearly the height of the screen; from the `md` breakpoint a centred 640px modal with a hairline border and a 20px radius all round). The top block is sticky: a 44px search field (16px text so phones do not zoom), a "Muscle group" micro-label with the "My exercises" `ToggleSwitch` at its right, a horizontally scrolling row of `Pill` chips, an "Equipment" micro-label and a second chip row; chips are 44px tall and expose `aria-pressed`. Below it the list scrolls on its own. Rows are 56px with a 14px semibold name (the matched text in `accent-light`), an 11px `text-muted` caption (muscle group, equipment) and small mono tags: orange `warning` "Custom", blue "Library" followed by `merged from "<name>"` in `text-faint`, and `also known as "<alias>"` for an alias hit. An "Exercise Guide" text button (the same one as on the Log screen) sits at the row's right when a clip exists. Sections use the micro-label style: "Recent" (four rows, only with an empty search and no filter), "All exercises · A to Z" or "Results" with a mono count. An empty result is a dashed `EmptyChartState`-style box with the "Create custom exercise" button where creating is allowed. Why a sheet and not a dropdown: 700 exercises with filters need room and a stable keyboard, and the same shape serves all three screens. The field that opens it looks like the old search box but is a button, so the keyboard never covers the list behind it.
 - Rest timer: a 48px circular button (`bg-control`, `border-pill`, `accent-light` icon, `shadow-fab`) at the right, z-40, that expands to a full-width panel (`bg-timer-panel`, `rounded-2xl`, `shadow-timer`) with a 34px mono countdown, user-configurable `+` increment buttons (default 30s, 60s, 90s) and a pulsing green dot while running. On finish it plays an 880 Hz sine beep and vibrates `[200, 100, 200]` where supported.
 - PR moment: when a logged set beats an earlier best and the confetti setting is on (`onyx_show_confetti` is not `false`), canvas-confetti fires with `particleCount: 150`, `spread: 70`, `origin: { y: 0.6 }`, colours `#4ade80` (the `success` token), `#ffffff`, `#fbbf24`. A PR `StatusBadge` marks the exercise. The confetti is skipped when the OS requests reduced motion.
 - UI primitives in `src/components/ui/`: `Card` (surface or `alt`), `Pill` (filled accent when active, dark bordered otherwise), `SegmentedToggle`, `StatusBadge`, `SuccessRow` (green logged row with a check), `ToggleSwitch` (iOS-style, 40x22 track, 18px knob), `MicroLabel`, `DatePill`, `EmptyChartState` (dashed border, faint italic text), `BottomSheet`.
 - Toast and offline banner: both sit in a fixed z-[70] column at the top. The banner is an amber strip shown while offline; toasts auto-dismiss after 5 seconds and use `surface-raised` (info) or the `danger-toast-*` tokens (error).
-- ConfirmModal: centred dialog at z-[60] (above sheets), `bg-black/80` with blur, one OK button (alert mode) or Cancel/Confirm, with a destructive variant.
+- ConfirmModal: centred dialog at z-[60] (above sheets), `bg-bg/80` with blur, one OK button (alert mode) or Cancel/Confirm, with a destructive variant.
 - Trends chart: `accent-light` line (2.2 stroke) over an `accent` area fade from 0.35 to 0 opacity, points filled `surface`; the values come from `src/lib/palette.ts`.
 
 ## Motion
@@ -136,8 +137,6 @@ The app is dark only. There is no `darkMode` config, no `dark:` variants, no `pr
 
 These literals exist in the code today; this list records them and is not an instruction to change them.
 
-- `WorkoutLogger` passes inline `#27272a`, `#93c5fd` and `rgba(59,130,246,0.2)` to the Log toggle options.
-- `icons.tsx` default colours (`#ffffff`) and the progress ring strokes (`#27272a`, `#3b82f6`).
 - The confetti gold (`#fbbf24`) and the PR badge yellow (`#facc15`) are intentionally off-palette; they live in `src/lib/palette.ts`.
-- `bg-black`, `bg-white` and `text-black` are used directly for the page, primary buttons and their text.
+- `text-white` remains the primary text class (it equals `text-primary`); swapping its roughly 100 uses is a separate sweep.
 - `src/App.css` (unused Vite template) contains leftovers such as `#646cffaa`.
