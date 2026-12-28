@@ -27,7 +27,6 @@ vi.mock('../lib/exercise3d/player', () => ({
 beforeEach(() => {
   h.failBase = '';
   h.hold = false;
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
 
 describe('ExerciseFormPlayer', () => {

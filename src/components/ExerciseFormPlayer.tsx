@@ -36,7 +36,7 @@ function entryFor(libraryId: string): CatalogEntry | undefined {
 export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId: string; dataBase: string }) {
   const entry = entryFor(libraryId);
   const mistakes = entry?.mistakes ?? [];
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<ExercisePlayer | null>(null);
   const [sex, setSex] = useState<Sex>(readSex);
   const [status, setStatus] = useState<Status>('loading');
@@ -53,14 +53,14 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
     choices.current = { view, mistakeId, speed };
   });
 
-  // Create the player and dispose it in the same effect, so a StrictMode
-  // double mount (mount, cleanup, mount) leaves the second mount with a live
-  // player. The vendored player does not release its renderer on dispose, so
-  // the WebGL context is released here too. The release is deferred one
-  // microtask: on a StrictMode remount the same canvas gets a new player
-  // synchronously and must keep its context, on a real unmount nothing does.
+  // Create the player and dispose it in the same effect. Disposing releases the
+  // canvas's WebGL context for good, so each player gets a canvas of its own (a
+  // StrictMode double mount then leaves the second mount with a live one).
   useEffect(() => {
-    const canvas = canvasRef.current!;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'block h-full w-full touch-none';
+    canvas.setAttribute('aria-label', '3D exercise guide');
+    stageRef.current!.append(canvas);
     // A new data base starts over: clear an earlier 'nowebgl' or 'error' so
     // the new player's load is shown as loading.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -79,15 +79,7 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
     return () => {
       playerRef.current?.dispose();
       playerRef.current = null;
-      queueMicrotask(() => {
-        if (playerRef.current) return;
-        try {
-          const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-          gl?.getExtension('WEBGL_lose_context')?.loseContext();
-        } catch {
-          // Context already gone.
-        }
-      });
+      canvas.remove();
     };
   }, [dataBase]);
 
@@ -189,7 +181,7 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
   return (
     <div>
       <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-card border border-border-input bg-bg">
-        <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="3D exercise guide" />
+        <div ref={stageRef} className="h-full w-full" />
         {status === 'loading' && (
           <p className="absolute inset-0 m-0 flex items-center justify-center text-xs text-text-muted">Loading exercise guide...</p>
         )}

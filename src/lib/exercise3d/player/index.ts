@@ -269,6 +269,8 @@ export class ExercisePlayer {
     this.clear()
     for (const skin of this.skins.values()) void skin.then((t) => t.dispose())
     this.renderer.dispose()
+    // dispose() alone keeps the context alive, and browsers only allow a few.
+    this.renderer.forceContextLoss()
   }
 
   private clear() {
