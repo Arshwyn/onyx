@@ -151,14 +151,15 @@ export default function WorkoutLogger() {
 
   // The field that opened the picker is replaced by the chosen exercise, so
   // focus would drop to the body. Hand it to "Change" (not a number input, which
-  // would raise the phone keyboard) once the exercise row has rendered.
+  // would raise the phone keyboard) once the exercise row has rendered. The row
+  // renders in the same commit that closes the picker or not at all, so the
+  // flag is cleared then either way.
   const changeButtonRef = useRef<HTMLButtonElement>(null);
   const focusChangeRef = useRef(false);
   useEffect(() => {
-    if (focusChangeRef.current && changeButtonRef.current) {
-      focusChangeRef.current = false;
-      changeButtonRef.current.focus();
-    }
+    if (!focusChangeRef.current || pickerOpen) return;
+    focusChangeRef.current = false;
+    changeButtonRef.current?.focus();
   }, [exerciseId, pickerOpen]);
 
   const handleSelectExercise = (ex: Exercise) => {
