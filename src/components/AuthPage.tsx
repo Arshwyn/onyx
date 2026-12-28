@@ -46,10 +46,10 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4 text-white">
-      <h1 className="text-4xl font-black italic uppercase mb-8">Onyx</h1>
+      <h1 className="font-display text-4xl font-black italic uppercase mb-8">Onyx</h1>
       
-      <div className="w-full max-w-sm bg-zinc-900 p-6 rounded-xl border border-zinc-800">
-        <h2 className="text-xl font-bold mb-4">
+      <div className="w-full max-w-sm bg-surface-raised p-6 rounded-card border border-border-pill">
+        <h2 className="font-display text-xl font-bold mb-4">
           {useMagicLink ? 'Magic Link Login' : (isSignUp ? 'Create Account' : 'Welcome Back')}
         </h2>
         
@@ -60,7 +60,7 @@ export default function AuthPage() {
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-black border border-zinc-700 rounded p-3 text-white outline-none focus:border-blue-500 transition"
+              className="w-full bg-black border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
               required
             />
           </div>
@@ -73,7 +73,7 @@ export default function AuthPage() {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-black border border-zinc-700 rounded p-3 text-white outline-none focus:border-blue-500 transition"
+                className="w-full bg-black border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
                 required
                 minLength={6}
                 />
@@ -82,7 +82,7 @@ export default function AuthPage() {
 
           <button 
             disabled={loading}
-            className="w-full bg-white text-black font-bold py-3 rounded hover:bg-gray-200 transition uppercase tracking-widest text-xs"
+            className="w-full bg-white text-black font-bold py-3 rounded-card hover:bg-button-hover transition uppercase tracking-widest text-xs"
           >
             {loading ? 'Processing...' : (useMagicLink ? 'Send Magic Link' : (isSignUp ? 'Sign Up' : 'Sign In'))}
           </button>
@@ -93,7 +93,7 @@ export default function AuthPage() {
             {!useMagicLink && (
                 <button 
                     onClick={() => { setIsSignUp(!isSignUp); setMessage(''); }}
-                    className="text-xs text-zinc-500 hover:text-white underline"
+                    className="text-xs text-text-muted hover:text-white underline"
                 >
                     {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
                 </button>
@@ -102,14 +102,14 @@ export default function AuthPage() {
             {/* Toggle Magic Link */}
             <button 
                 onClick={() => { setUseMagicLink(!useMagicLink); setMessage(''); }}
-                className="text-xs text-blue-400 hover:text-blue-300"
+                className="text-xs text-accent-light hover:text-accent-lighter"
             >
                 {useMagicLink ? 'Back to Password Login' : 'Forgot Password / Login with Magic Link'}
             </button>
         </div>
 
         {message && (
-          <div className={`mt-4 p-3 text-xs rounded border text-center ${message.includes('Success') || message.includes('Check') ? 'bg-green-900/20 text-green-400 border-green-900/50' : 'bg-red-900/20 text-red-400 border-red-900/50'}`}>
+          <div className={`mt-4 p-3 text-xs rounded-card border text-center ${message.includes('Success') || message.includes('Check') ? 'bg-success-border/20 text-success border-success-border/50' : 'bg-danger-deep/20 text-danger border-danger-deep/50'}`}>
             {message}
           </div>
         )}
