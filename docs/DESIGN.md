@@ -1,6 +1,6 @@
 # Onyx design identity
 
-This document records the look of Onyx as the code has it today. It describes; it does not prescribe changes. Tokens live in `tailwind.config.js`, shared primitives in `src/components/ui/`.
+This document records the look of Onyx as the code has it today. It describes; it does not prescribe changes. Tokens live in `tailwind.config.js` (Tailwind 4 loads it through `@config` in `src/index.css`, which also holds the element defaults: border and placeholder colours, button cursor, date field spacing, hover on touch), shared primitives in `src/components/ui/`.
 
 ## Purpose and audience
 
@@ -73,7 +73,7 @@ Fonts are self-hosted: `src/fonts.ts` imports the `@fontsource` files (Latin and
 
 - Space Grotesk (`font-display`, weights 500, 600, 700): headings and sheet titles, typically bold, italic and uppercase (page titles use `font-display font-bold italic text-2xl uppercase`; the Today title uses 26px; bottom sheet titles use `font-bold text-base uppercase italic`). Non-mono chips also use it.
 - JetBrains Mono (`font-mono`, weights 500, 600, 700): numbers, weights, the rest timer, date pill, mono chips and plate lists.
-- Body text uses Tailwind's default `font-sans`; there is no custom sans token.
+- Body text uses `font-sans`, a system font stack set in `tailwind.config.js`.
 
 Size scale in use: arbitrary sizes 9px (badges, small labels), 10px (micro-labels), 11px (chips, small buttons, date pill), 13px (secondary mono values), plus Tailwind `text-xs`, `text-sm`, `text-base`, `text-lg` and `text-2xl`. Large display numbers: rest timer 34px, plate calculator target 26px, Today title 26px, other page titles `text-2xl`.
 
@@ -116,7 +116,7 @@ Only the following exists:
 - `animate-pulse` on loading text, the reconnect screen and the running rest timer dot.
 - Confetti on a personal record.
 - `backdrop-blur` on the nav, toasts and ConfirmModal scrim (a visual effect, not an animation).
-- `animate-fade-in` is used on the rest timer, toasts, ConfirmModal and Settings; it is defined in `tailwind.config.js` with a reduced-motion guard that turns it off.
+- `animate-fade-in` is used on the rest timer, toasts, ConfirmModal and Settings; it is defined in `tailwind.config.js`, with a reduced-motion guard in `src/index.css` that turns it off.
 
 Reduced motion: a global `@media (prefers-reduced-motion: reduce)` rule in `src/index.css` cuts all animation and transition durations to near zero, makes animations run once and sets `scroll-behavior: auto`. The confetti is skipped entirely under the same setting.
 

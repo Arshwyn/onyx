@@ -62,6 +62,7 @@ export default {
         },
       },
       fontFamily: {
+        sans: ['ui-sans-serif', 'system-ui', 'sans-serif', '"Apple Color Emoji"', '"Segoe UI Emoji"', '"Segoe UI Symbol"', '"Noto Color Emoji"'],
         display: ['"Space Grotesk"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
@@ -86,14 +87,5 @@ export default {
       },
     },
   },
-  plugins: [
-    // Reduced-motion guard for the fade-in only; utilities emit after the animation.
-    function ({ addUtilities }) {
-      addUtilities({
-        '@media (prefers-reduced-motion: reduce)': {
-          '.animate-fade-in': { animation: 'none' },
-        },
-      })
-    },
-  ],
+  plugins: [],
 }

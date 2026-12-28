@@ -126,7 +126,7 @@ Weight (`lbs`/`kg`), body measurements (`in`/`cm`), and distance (`mi`/`km`) uni
 
 ### Styling
 
-Tailwind CSS (dark theme, `bg-black`/`text-white` base in `App.tsx`) with custom design tokens (colors, fonts, radii, shadows) defined in `tailwind.config.js` and shared primitives in `src/components/ui/`; see `docs/DESIGN.md` for the palette, typography and component patterns as built. Fonts are self-hosted through `src/fonts.ts` and precached (`woff2` in the Workbox glob), so the CSP allows no font host.
+Tailwind CSS 4 through `@tailwindcss/postcss` (dark theme, `bg-black`/`text-white` base in `App.tsx`) with custom design tokens (colors, fonts, radii, shadows) defined in `tailwind.config.js`, loaded by `@config` in `src/index.css`, and shared primitives in `src/components/ui/`. `src/index.css` also keeps the element defaults the UI was built on (border and placeholder colours, pointer cursor on buttons, native date field spacing, hover styles on touch devices); see `docs/DESIGN.md` for the palette, typography and component patterns as built. Fonts are self-hosted through `src/fonts.ts` and precached (`woff2` in the Workbox glob), so the CSP allows no font host.
 
 ## Claude Code tooling
 

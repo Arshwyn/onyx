@@ -60,7 +60,7 @@ export default function AuthPage() {
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-bg border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
+              className="w-full bg-bg border border-border-subtle rounded-card p-3 text-white outline-hidden focus:border-accent transition"
               required
             />
           </div>
@@ -73,7 +73,7 @@ export default function AuthPage() {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-bg border border-border-subtle rounded-card p-3 text-white outline-none focus:border-accent transition"
+                className="w-full bg-bg border border-border-subtle rounded-card p-3 text-white outline-hidden focus:border-accent transition"
                 required
                 minLength={6}
                 />
