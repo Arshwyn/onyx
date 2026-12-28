@@ -1,12 +1,13 @@
 import React from 'react';
+import { palette, offPalette, withAlpha } from '../../lib/palette';
 
 export type BadgeStatus = 'done' | 'skipped' | 'swapped' | 'pr';
 
 const STATUS_STYLES: Record<BadgeStatus, { label: string; bg: string; color: string; border: string }> = {
-  done: { label: 'DONE', bg: 'rgba(34,197,94,0.15)', color: '#4ade80', border: 'rgba(34,197,94,0.4)' },
-  pr: { label: 'PR', bg: 'rgba(250,204,21,0.15)', color: '#facc15', border: 'rgba(250,204,21,0.4)' },
-  skipped: { label: 'SKIPPED', bg: 'rgba(239,68,68,0.12)', color: '#f87171', border: 'rgba(239,68,68,0.35)' },
-  swapped: { label: 'SWAPPED', bg: 'rgba(251,146,60,0.12)', color: '#fb923c', border: 'rgba(251,146,60,0.35)' },
+  done: { label: 'DONE', bg: withAlpha(palette.success, 0.15), color: palette.success, border: withAlpha(palette.success, 0.4) },
+  pr: { label: 'PR', bg: withAlpha(offPalette.prYellow, 0.15), color: offPalette.prYellow, border: withAlpha(offPalette.prYellow, 0.4) },
+  skipped: { label: 'SKIPPED', bg: withAlpha(palette.dangerStrong, 0.12), color: palette.danger, border: withAlpha(palette.dangerStrong, 0.35) },
+  swapped: { label: 'SWAPPED', bg: withAlpha(palette.warning, 0.12), color: palette.warning, border: withAlpha(palette.warning, 0.35) },
 };
 
 interface StatusBadgeProps {
