@@ -31,7 +31,7 @@ describe('loadPickerExtras', () => {
 
   it('returns every candidate beyond four so the picker can trim after excluding', async () => {
     const many = Array.from({ length: 8 }, (_, i) => ex(`e${i}`, `Move ${i}`));
-    logsMock.mockResolvedValue(many.map((m, i) => log(i + 1, `2026-12-${String(20 - i).padStart(2, '0')}`, m.id)));
+    logsMock.mockResolvedValue(many.map((m, i) => log(i + 1, `2026-12-${String(20 - i).padStart(2, '0')}`, String(m.id))));
     const { recents } = await loadPickerExtras(many);
     expect(recents.map((e) => e.id)).toEqual(many.map((m) => m.id));
   });
