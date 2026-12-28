@@ -6,9 +6,14 @@ interface BottomSheetProps {
   title?: string;
   children: React.ReactNode;
   scrollable?: boolean; // constrains height + scrolls content, for long lists/forms
+  // Near full-height column (a centred 640px modal from the md breakpoint up) for
+  // sheets that keep their own sticky header area and scroll region, e.g. the
+  // exercise picker. Children fill the space under the title and manage their
+  // own padding and scrolling.
+  fullHeight?: boolean;
 }
 
-export default function BottomSheet({ isOpen, onClose, title, children, scrollable = false }: BottomSheetProps) {
+export default function BottomSheet({ isOpen, onClose, title, children, scrollable = false, fullHeight = false }: BottomSheetProps) {
   // Every screen-specific PR reuses this primitive for its sheets, so Escape-to-close
   // is handled once here rather than per call site.
   useEffect(() => {
@@ -91,19 +96,30 @@ export default function BottomSheet({ isOpen, onClose, title, children, scrollab
   // z-[55]: above the bottom nav (z-50) so sheets with footer buttons (e.g. HistoryView's
   // edit sheet) aren't covered by it -- PlateCalculator, the only other consumer so far,
   // never exposed this since its only close affordance is the header's ✕, not a footer row.
+  const backdropLayout = fullHeight ? 'items-end md:items-center md:justify-center' : 'items-end';
+  const panelLayout = fullHeight
+    ? 'flex flex-col h-[calc(100%-28px)] md:h-[calc(100%-80px)] md:max-w-[640px] md:rounded-[20px] md:border overflow-hidden'
+    : `px-5 pt-5 pb-[34px] ${scrollable ? 'max-h-[80%] overflow-y-auto' : ''}`;
+  const titleLayout = fullHeight ? 'px-4 pt-3.5 pb-1.5' : 'mb-4';
+
   return (
-    <div className="fixed inset-0 bg-black/70 z-[55] flex items-end" onClick={onClose}>
+    <div className={`fixed inset-0 bg-black/70 z-[55] flex ${backdropLayout}`} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full bg-surface border-t border-border-input rounded-t-[20px] px-5 pt-5 pb-[34px] box-border ${scrollable ? 'max-h-[80%] overflow-y-auto' : ''}`}
+        className={`w-full bg-surface border-t border-border-input rounded-t-[20px] box-border ${panelLayout}`}
       >
         {title && (
-          <div className="flex justify-between items-center mb-4">
+          <div className={`flex justify-between items-center shrink-0 ${titleLayout}`}>
             <h3 className="m-0 font-display font-bold text-base text-white uppercase italic">{title}</h3>
-            <button type="button" onClick={onClose} aria-label="Close" className="bg-none border-none text-text-muted text-base cursor-pointer">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className={`bg-none border-none text-text-muted text-base cursor-pointer ${fullHeight ? 'w-11 h-11 -mr-2.5 -my-2' : ''}`}
+            >
               &#10005;
             </button>
           </div>
