@@ -66,9 +66,9 @@ export default {
     },
   },
   plugins: [
-    // Honour reduced-motion for the fade-in only (not a global rule).
-    function ({ addBase }) {
-      addBase({
+    // Reduced-motion guard for the fade-in only; utilities emit after the animation.
+    function ({ addUtilities }) {
+      addUtilities({
         '@media (prefers-reduced-motion: reduce)': {
           '.animate-fade-in': { animation: 'none' },
         },
