@@ -899,7 +899,7 @@ describe('DailyView database-backed rest days', () => {
 });
 
 
-describe('DailyView Show form button', () => {
+describe('DailyView Exercise Guide button', () => {
   const MIXED_ROUTINE = { ...ROUTINE, exercises: [{ id: '1', sets: 3, reps: 10 }, { id: '3', sets: 3, reps: 12 }] };
 
   beforeEach(() => {
@@ -911,15 +911,15 @@ describe('DailyView Show form button', () => {
   it('shows the button for a mapped exercise and not for an unmapped one', async () => {
     render(<DailyView />);
     await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Show form for Bench Press' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Show form for Zottman Curl' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exercise Guide for Bench Press' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Exercise Guide for Zottman Curl' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('form-sheet')).not.toBeInTheDocument();
   });
 
   it('opens a single sheet for the tapped exercise without logging or skipping', async () => {
     render(<DailyView />);
     await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Show form for Bench Press' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exercise Guide for Bench Press' }));
     expect(screen.getAllByTestId('form-sheet')).toHaveLength(1);
     expect(screen.getByTestId('form-sheet')).toHaveTextContent('Bench Press');
     expect(addLog).not.toHaveBeenCalled();
@@ -929,7 +929,7 @@ describe('DailyView Show form button', () => {
     render(<DailyView />);
     await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
     const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
-    fireEvent.click(within(benchCard).getByRole('button', { name: 'Show form for Bench Press' }));
+    fireEvent.click(within(benchCard).getByRole('button', { name: 'Exercise Guide for Bench Press' }));
     expect(screen.getByTestId('form-sheet')).toBeInTheDocument();
     expect(addLog).not.toHaveBeenCalled();
     expect(within(benchCard).getByText('Complete Exercise')).toBeInTheDocument();
@@ -944,7 +944,7 @@ describe('DailyView Show form button', () => {
     await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
     const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
     expect(within(benchCard).getByText('DONE')).toBeInTheDocument();
-    expect(within(benchCard).queryByRole('button', { name: /^Show form for / })).not.toBeInTheDocument();
+    expect(within(benchCard).queryByRole('button', { name: /^Exercise Guide for / })).not.toBeInTheDocument();
   });
 
   it('hides the button on a skipped exercise', async () => {
@@ -957,7 +957,7 @@ describe('DailyView Show form button', () => {
     const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
     fireEvent.click(within(benchCard).getByText('Bench Press'));
     expect(await within(benchCard).findByText('Un-Skip')).toBeInTheDocument();
-    expect(within(benchCard).queryByRole('button', { name: /^Show form for / })).not.toBeInTheDocument();
+    expect(within(benchCard).queryByRole('button', { name: /^Exercise Guide for / })).not.toBeInTheDocument();
   });
 
   it('shows the button again when a completed card is reopened', async () => {
@@ -970,11 +970,11 @@ describe('DailyView Show form button', () => {
     render(<DailyView />);
     await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
     const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
-    expect(within(benchCard).queryByRole('button', { name: /^Show form for / })).not.toBeInTheDocument();
+    expect(within(benchCard).queryByRole('button', { name: /^Exercise Guide for / })).not.toBeInTheDocument();
     fireEvent.click(within(benchCard).getByText('Bench Press'));
     fireEvent.click(within(benchCard).getByText('Reopen'));
     fireEvent.click(await screen.findByText('Confirm'));
     await waitFor(() => expect(within(benchCard).queryByText('DONE')).not.toBeInTheDocument());
-    expect(within(benchCard).getByRole('button', { name: 'Show form for Bench Press' })).toBeInTheDocument();
+    expect(within(benchCard).getByRole('button', { name: 'Exercise Guide for Bench Press' })).toBeInTheDocument();
   });
 });

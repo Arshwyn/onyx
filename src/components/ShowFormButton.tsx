@@ -12,10 +12,10 @@ export default function ShowFormButton({ exerciseName, onOpen }: ShowFormButtonP
     <button
       type="button"
       onClick={(e) => { e.stopPropagation(); onOpen(); }}
-      aria-label={`Show form for ${exerciseName}`}
+      aria-label={`Exercise Guide for ${exerciseName}`}
       className="bg-none border-none text-accent-light text-[11px] font-bold cursor-pointer min-h-[44px] px-2"
     >
-      Show form
+      Exercise Guide
     </button>
   );
 }
