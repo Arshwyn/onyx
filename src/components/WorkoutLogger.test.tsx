@@ -66,6 +66,15 @@ beforeEach(() => {
 });
 
 describe('WorkoutLogger exercise search', () => {
+  it('moves focus to the Change button after an exercise is picked', async () => {
+    render(<WorkoutLogger />);
+    await waitFor(() => expect(getExercises).toHaveBeenCalled());
+    await pickExercise('Plank');
+    expect(screen.queryByRole('dialog', { name: 'Choose exercise' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change' })).toHaveFocus();
+    expect(document.body).not.toHaveFocus();
+  });
+
   it('shows a search field that opens the picker, which lists matches for a query', async () => {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
