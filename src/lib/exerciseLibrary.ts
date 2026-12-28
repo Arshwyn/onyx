@@ -118,14 +118,14 @@ export const routineEntryId = (entry: Routine['exercises'][number]): string =>
 export interface MergePreview {
   logs: number;
   routines: number;
-  skippedLogs: number;
   skippedRoutines: number;
 }
 
 /**
  * What merging would change for one pair, using the same rules as the database
- * function: logs on a date where the library exercise is already logged and
- * routines that already hold the library exercise are left alone.
+ * function: every log of the custom exercise moves (the library exercise may
+ * already be logged on the same dates); routines that already hold the library
+ * exercise are left alone.
  */
 export const previewMerge = (
   customId: string | number,
@@ -135,9 +135,7 @@ export const previewMerge = (
 ): MergePreview => {
   const cid = String(customId);
   const tid = String(targetId);
-  const targetDates = new Set(logs.filter((l) => l.exercise_id === tid).map((l) => l.date));
   const own = logs.filter((l) => l.exercise_id === cid);
-  const skippedLogs = own.filter((l) => targetDates.has(l.date)).length;
   let moved = 0;
   let skippedRoutines = 0;
   for (const r of routines) {
@@ -146,5 +144,5 @@ export const previewMerge = (
     if (ids.includes(tid)) skippedRoutines++;
     else moved++;
   }
-  return { logs: own.length - skippedLogs, routines: moved, skippedLogs, skippedRoutines };
+  return { logs: own.length, routines: moved, skippedRoutines };
 };
