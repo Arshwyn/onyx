@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import WorkoutLogger from './WorkoutLogger';
 import {
-  getExercises as _getExercises, getLogs as _getLogs,
+  getExercises as _getExercises, getLogs as _getLogs, addExercise as _addExercise,
   addLog as _addLog, addCardioLog as _addCardioLog,
+  getRecentLogs as _getRecentLogs, getMergedCustoms as _getMergedCustoms,
 } from '../dataManager';
 
 // WorkoutLogger drives everything off dataManager, so the component is
@@ -13,12 +15,17 @@ const getExercises = vi.mocked(_getExercises);
 const getLogs = vi.mocked(_getLogs);
 const addLog = vi.mocked(_addLog);
 const addCardioLog = vi.mocked(_addCardioLog);
+const addExercise = vi.mocked(_addExercise);
 
 vi.mock('../dataManager', () => ({
   getExercises: vi.fn(),
   getLogs: vi.fn(),
   addLog: vi.fn(),
   addCardioLog: vi.fn(),
+  addExercise: vi.fn(),
+  // used by the picker's recent list
+  getRecentLogs: vi.fn(),
+  getMergedCustoms: vi.fn(),
 }));
 
 // PlateCalculator/ConfirmModal are rendered unconditionally (isOpen=false by
@@ -34,51 +41,81 @@ const EXERCISES = [
   { id: '5', name: 'Lat Pull Down', category: 'Back' },
 ];
 
+// Opens the picker from the Log screen's search field and types a query.
+async function openPicker(query?: string) {
+  await userEvent.click(screen.getByRole('button', { name: 'Search exercise…' }));
+  const box = await screen.findByRole('searchbox');
+  if (query) await userEvent.type(box, query);
+}
+// Taps the row whose name starts with `name` (rows also carry a caption).
+const row = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}`) });
+async function pickExercise(name: string) {
+  await openPicker(name);
+  await userEvent.click(await row(name));
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   getExercises.mockResolvedValue(EXERCISES);
   getLogs.mockResolvedValue([]);
   addLog.mockResolvedValue(undefined);
   addCardioLog.mockResolvedValue([]);
+  vi.mocked(_getRecentLogs).mockResolvedValue([]);
+  vi.mocked(_getMergedCustoms).mockResolvedValue([]);
   localStorage.clear();
 });
 
 describe('WorkoutLogger exercise search', () => {
-  it('shows no pill results until a query is typed, then filters by substring', async () => {
+  it('shows a search field that opens the picker, which lists matches for a query', async () => {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
 
-    expect(screen.queryByText('Barbell Bench Press')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Choose exercise' })).not.toBeInTheDocument();
+    await openPicker('bar');
 
-    fireEvent.change(screen.getByPlaceholderText('Search exercise…'), { target: { value: 'bar' } });
-
-    expect(screen.getByText('Barbell Bench Press')).toBeInTheDocument();
-    expect(screen.getByText('Barbell Row')).toBeInTheDocument();
-    expect(screen.queryByText('Back Squat')).not.toBeInTheDocument();
+    expect(await row('Barbell Bench Press')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Barbell Row/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Back Squat/ })).not.toBeInTheDocument();
   });
 
-  it('selecting a result shows the exercise name and a Change link, and clears the query', async () => {
+  it('selecting a result closes the picker and shows the exercise name and a Change link', async () => {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByPlaceholderText('Search exercise…'), { target: { value: 'squat' } });
-    fireEvent.click(screen.getByText('Back Squat'));
+    await pickExercise('Back Squat');
 
+    expect(screen.queryByRole('dialog', { name: 'Choose exercise' })).not.toBeInTheDocument();
     expect(screen.getAllByText('Back Squat')).toHaveLength(1);
     expect(screen.getByText('Change')).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText('Search exercise…')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Search exercise…' })).not.toBeInTheDocument();
   });
 
-  it('Change reverts back to the search input', async () => {
+  it('Change reverts back to the search field', async () => {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByPlaceholderText('Search exercise…'), { target: { value: 'squat' } });
-    fireEvent.click(screen.getByText('Back Squat'));
+    await pickExercise('Back Squat');
     fireEvent.click(screen.getByText('Change'));
 
-    expect(screen.getByPlaceholderText('Search exercise…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search exercise…' })).toBeInTheDocument();
     expect(screen.queryByText('Change')).not.toBeInTheDocument();
+  });
+
+  it('creates a custom exercise from the picker and selects it', async () => {
+    addExercise.mockResolvedValue(undefined);
+    getExercises
+      .mockResolvedValueOnce(EXERCISES)
+      .mockResolvedValueOnce([...EXERCISES, { id: '9', name: 'Sled Push' }]);
+    render(<WorkoutLogger />);
+    await waitFor(() => expect(getExercises).toHaveBeenCalled());
+
+    await openPicker('Sled Push');
+    await userEvent.click(await screen.findByRole('button', { name: 'Create custom exercise: Sled Push' }));
+
+    await waitFor(() => expect(addExercise).toHaveBeenCalledWith('Sled Push', null));
+    expect(await screen.findByText('Change')).toBeInTheDocument();
+    expect(screen.getByText('Sled Push')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Choose exercise' })).not.toBeInTheDocument();
   });
 });
 
@@ -87,8 +124,7 @@ describe('WorkoutLogger lift logging', () => {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByPlaceholderText('Search exercise…'), { target: { value: 'squat' } });
-    fireEvent.click(screen.getByText('Back Squat'));
+    await pickExercise('Back Squat');
     fireEvent.click(screen.getByRole('button', { name: 'Log Workout' }));
 
     expect(screen.getByText('Missing Data')).toBeInTheDocument();
@@ -99,8 +135,7 @@ describe('WorkoutLogger lift logging', () => {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByPlaceholderText('Search exercise…'), { target: { value: 'squat' } });
-    fireEvent.click(screen.getByText('Back Squat'));
+    await pickExercise('Back Squat');
 
     fireEvent.change(screen.getByPlaceholderText('lbs'), { target: { value: '225' } });
     fireEvent.change(screen.getByPlaceholderText('reps'), { target: { value: '5' } });
@@ -111,15 +146,14 @@ describe('WorkoutLogger lift logging', () => {
     ));
 
     expect(await screen.findByText('Workout logged ✓')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Search exercise…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search exercise…' })).toBeInTheDocument();
   });
 
   it('adding a set copies the previous set\'s values', async () => {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
 
-    fireEvent.change(screen.getByPlaceholderText('Search exercise…'), { target: { value: 'squat' } });
-    fireEvent.click(screen.getByText('Back Squat'));
+    await pickExercise('Back Squat');
     fireEvent.change(screen.getByPlaceholderText('lbs'), { target: { value: '225' } });
     fireEvent.change(screen.getByPlaceholderText('reps'), { target: { value: '5' } });
 
@@ -161,8 +195,7 @@ describe('WorkoutLogger Show form button', () => {
   async function select(name: string) {
     render(<WorkoutLogger />);
     await waitFor(() => expect(getExercises).toHaveBeenCalled());
-    fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: name } });
-    fireEvent.click(await screen.findByText(name));
+    await pickExercise(name);
   }
 
   it('is shown for a mapped exercise and opens the sheet', async () => {
