@@ -132,6 +132,36 @@ export const nameTaken = (
   return false;
 };
 
+/**
+ * Where the query matches in a displayed name, as [start, end) offsets into the
+ * raw name, or null. Search compares normalised text (lower case, punctuation
+ * dropped, spaces collapsed), so the highlight does the same and maps the match
+ * back to raw offsets: "t bar" marks all of "T-Bar" in "T-Bar Row". A query
+ * with nothing left after normalising matches nothing.
+ */
+export const highlightRange = (name: string, query: string): [number, number] | null => {
+  const q = normalizeExerciseName(query);
+  if (!q) return null;
+  // Normalised name built one character at a time, remembering where each
+  // normalised character came from in the raw name.
+  let norm = '';
+  const origin: number[] = [];
+  for (let i = 0; i < name.length; i++) {
+    for (const c of name[i].toLowerCase()) {
+      if (/[a-z0-9]/.test(c)) {
+        norm += c;
+        origin.push(i);
+      } else if (norm && !norm.endsWith(' ')) {
+        norm += ' ';
+        origin.push(i);
+      }
+    }
+  }
+  const at = norm.indexOf(q);
+  if (at < 0) return null;
+  return [origin[at], origin[at + q.length - 1] + 1];
+};
+
 export interface FacetOption {
   value: string;
   count: number;
