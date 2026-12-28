@@ -6,7 +6,7 @@ describe('ShowFormButton', () => {
   it('is labelled with the exercise name and calls onOpen', () => {
     const onOpen = vi.fn();
     render(<ShowFormButton exerciseName="Bench Press" onOpen={onOpen} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show form for Bench Press' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exercise Guide for Bench Press' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 

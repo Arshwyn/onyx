@@ -10,7 +10,7 @@ vi.mock('../lib/exercise3d/catalogMap', () => ({
 }));
 vi.mock('./ExerciseFormSheet', () => ({
   default: ({ exerciseName, onClose }: { exerciseName: string; onClose: () => void }) => (
-    <div role="dialog" aria-label={`${exerciseName} form`}>
+    <div role="dialog" aria-label={`${exerciseName} exercise guide`}>
       <button onClick={onClose}>close form</button>
     </div>
   ),
@@ -205,12 +205,12 @@ describe('ExercisePicker', () => {
     });
   });
 
-  describe('Show form', () => {
+  describe('Exercise Guide', () => {
     it('is offered only on rows with a clip and opens the form without selecting', async () => {
       const { onSelect, onClose } = renderPicker();
-      expect(screen.getAllByRole('button', { name: /^Show form for / })).toHaveLength(1);
-      await userEvent.click(screen.getByRole('button', { name: 'Show form for Barbell Bench Press' }));
-      expect(screen.getByRole('dialog', { name: 'Barbell Bench Press form' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /^Exercise Guide for / })).toHaveLength(1);
+      await userEvent.click(screen.getByRole('button', { name: 'Exercise Guide for Barbell Bench Press' }));
+      expect(screen.getByRole('dialog', { name: 'Barbell Bench Press exercise guide' })).toBeInTheDocument();
       expect(onSelect).not.toHaveBeenCalled();
       // Escape closes only the form sheet, not the picker under it.
       await userEvent.keyboard('{Escape}');

@@ -91,7 +91,7 @@ describe('getLibraryExerciseId before and after loading the catalog', () => {
     for (const e of generated.exercises) expect(getLibraryExerciseId(e.name)).toBe(e.id)
   })
 
-  it('still gates Show form on the bundled clips only', () => {
+  it('still gates Exercise Guide on the bundled clips only', () => {
     expect(canShowForm('Bench Press')).toBe(true)
     expect(canShowForm('Dumbbell Bench Press')).toBe(false)
     for (const id of BUNDLED_IDS) expect(getGeneratedEntry(id)?.id).toBe(id)
