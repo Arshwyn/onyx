@@ -39,6 +39,13 @@ function cstring(buf) {
   return buf.toString('utf8', 0, end < 0 ? buf.length : end)
 }
 
+/** The header checksum: every byte summed, with the checksum field as spaces. */
+function checksumOk(block) {
+  let sum = 0
+  for (let i = 0; i < BLOCK; i++) sum += i >= 148 && i < 156 ? 0x20 : block[i]
+  return sum === octal(block.subarray(148, 156))
+}
+
 function paxRecords(body) {
   const out = {}
   let pos = 0
@@ -105,6 +112,7 @@ export class TarReader {
       this.done = true
       return
     }
+    if (!checksumOk(block)) throw new Error('Bad tar header checksum')
     const type = String.fromCharCode(block[156] || 0x30)
     const size = this.pending.size !== undefined ? Number(this.pending.size) : octal(block.subarray(124, 136))
     if (!Number.isFinite(size) || size < 0) throw new Error('Bad tar entry size')
@@ -140,6 +148,12 @@ export class TarReader {
       const body = Buffer.concat(this.metaChunks)
       if (this.meta === 'x') this.pending = { ...this.pending, ...paxRecords(body) }
       else if (this.meta === 'L') this.pending = { ...this.pending, path: cstring(body) }
+      else {
+        // Git archives use it for a comment. Anything that would change the
+        // entries is not supported, so it is refused rather than ignored.
+        const changes = Object.keys(paxRecords(body)).filter((k) => k === 'path' || k === 'size' || k === 'linkpath')
+        if (changes.length) throw new Error(`Unsupported global pax header: ${changes.join(', ')}`)
+      }
       this.meta = null
     } else {
       this.sink?.end()
@@ -234,11 +248,12 @@ function mkdirp(dir) {
 export async function extractArchive(readable, { manifest, outDir, collectOnly = false }) {
   const seen = {}
   const expected = manifest?.files
-  const reader = new TarReader(({ path }) => {
+  const reader = new TarReader(({ path, size: declared }) => {
     const dest = mapArchivePath(path)
     if (!dest) return null
     if (seen[dest]) throw new Error(`Duplicate file in archive: ${dest}`)
     if (expected && !expected[dest]) throw new Error(`File not in manifest: ${dest}`)
+    if (expected && !collectOnly && declared !== expected[dest][0]) throw new Error(`Size mismatch: ${dest}`)
     const hash = createHash('sha256')
     let size = 0
     let fd = null
@@ -365,8 +380,18 @@ export async function installArchive(readable, { manifest, outRoot }) {
     rmSync(staging, { recursive: true, force: true })
     throw err
   }
-  rmSync(final, { recursive: true, force: true })
-  renameSync(staging, final)
+  // Swap with two renames, so the version is only ever absent between them.
+  const old = join(outRoot, `.old-${version}`)
+  rmSync(old, { recursive: true, force: true })
+  const replacing = existsSync(final)
+  if (replacing) renameSync(final, old)
+  try {
+    renameSync(staging, final)
+  } catch (err) {
+    if (replacing) renameSync(old, final)
+    throw err
+  }
+  rmSync(old, { recursive: true, force: true })
   writeIndex(outRoot, buildDataIndex(manifest))
   return final
 }
