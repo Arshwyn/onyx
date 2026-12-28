@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import TrendsView from './TrendsView';
 import { emitError } from '../lib/toastBus';
 import {
   getBodyWeights as _getBodyWeights, deleteBodyWeight as _deleteBodyWeight,
   getLogs as _getLogs, getExercises as _getExercises,
   getCircumferences as _getCircumferences, deleteCircumference as _deleteCircumference,
+  getRecentLogs as _getRecentLogs, getMergedCustoms as _getMergedCustoms,
 } from '../dataManager';
 
 // The mocked module (see vi.mock below) replaces every export with a bare
@@ -28,6 +30,8 @@ vi.mock('../dataManager', () => ({
   getExercises: vi.fn(),
   getCircumferences: vi.fn(),
   deleteCircumference: vi.fn(),
+  getRecentLogs: vi.fn(),
+  getMergedCustoms: vi.fn(),
 }));
 
 // Toast itself is mounted in App.tsx, not TrendsView — mock toastBus and
@@ -37,6 +41,14 @@ vi.mock('../lib/toastBus', () => ({
   emitError: vi.fn(),
   emitInfo: vi.fn(),
 }));
+
+// Opens the exercise picker from the search field, types a query and taps the
+// row whose name starts with `name`.
+const pickExercise = async (query: string, name: string) => {
+  await userEvent.click(screen.getByRole('button', { name: 'Search exercise…' }));
+  await userEvent.type(await screen.findByRole('searchbox'), query);
+  await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
+};
 
 const originalOnLine = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
 const setOnline = (value: boolean) => {
@@ -68,6 +80,8 @@ beforeEach(() => {
   getCircumferences.mockResolvedValue([]);
   getLogs.mockResolvedValue([]);
   getExercises.mockResolvedValue([]);
+  vi.mocked(_getRecentLogs).mockResolvedValue([]);
+  vi.mocked(_getMergedCustoms).mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -207,12 +221,10 @@ describe('TrendsView exercise chart (no default lift, search to select)', () => 
     render(<TrendsView />);
     await waitFor(() => expect(screen.getByText('Lifts')).toBeInTheDocument());
 
-    const search = screen.getByPlaceholderText('Search exercise…');
-    fireEvent.change(search, { target: { value: 'bench' } });
-    fireEvent.click(await screen.findByText('Bench Press'));
+    await pickExercise('bench', 'Bench Press');
 
     await waitFor(() => expect(screen.getByText('Showing: Bench Press')).toBeInTheDocument());
-    expect(search).toHaveValue('');
+    expect(screen.queryByRole('dialog', { name: 'Choose exercise' })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('Progress (2 entries)')).toBeInTheDocument());
     expect(screen.getByText('▲ Up')).toBeInTheDocument();
     expect(screen.queryByText('Need at least 2 data points to show a trend.')).not.toBeInTheDocument();
@@ -227,28 +239,22 @@ describe('TrendsView exercise chart (no default lift, search to select)', () => 
     render(<TrendsView />);
     await waitFor(() => expect(screen.getByText('Lifts')).toBeInTheDocument());
 
-    const search = screen.getByPlaceholderText('Search exercise…');
-    fireEvent.change(search, { target: { value: 'bench' } });
-    fireEvent.click(await screen.findByText('Bench Press'));
+    await pickExercise('bench', 'Bench Press');
 
     await waitFor(() => expect(screen.getByText('Showing: Bench Press')).toBeInTheDocument());
     expect(screen.getByText('Need at least 2 data points to show a trend.')).toBeInTheDocument();
   });
 
-  it('searches, selects an exercise via the pill results, and clears the query', async () => {
+  it('searches in the picker, selects an exercise and closes it', async () => {
     getExercises.mockResolvedValue(EXERCISES);
 
     render(<TrendsView />);
     await waitFor(() => expect(screen.getByText('Lifts')).toBeInTheDocument());
 
-    const search = screen.getByPlaceholderText('Search exercise…');
-    fireEvent.change(search, { target: { value: 'squ' } });
-
-    const option = await screen.findByText('Squat');
-    fireEvent.click(option);
+    await pickExercise('squ', 'Squat');
 
     await waitFor(() => expect(screen.getByText('Showing: Squat')).toBeInTheDocument());
-    expect(search).toHaveValue('');
+    expect(screen.queryByRole('dialog', { name: 'Choose exercise' })).not.toBeInTheDocument();
   });
 });
 
