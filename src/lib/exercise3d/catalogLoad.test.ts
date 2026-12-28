@@ -72,6 +72,21 @@ describe('getLibraryExerciseId before and after loading the catalog', () => {
     }
   })
 
+  it('resolves the short names of the built-in default exercises', async () => {
+    await loadExerciseCatalog()
+    const defaults: Record<string, string> = {
+      'Pull Up': 'pull-ups',
+      'Leg Curl': 'seated-leg-curl',
+      'Face Pull': 'cable-rope-face-pulls',
+      'Calf Raise': 'machine-seated-calf-raise',
+      'Bicep Curl': 'dumbbell-curl',
+      'Dumbbell Row': 'dumbbell-row-unilateral',
+      Lunges: 'dumbbell-alternating-forward-lunge',
+      'Tricep Extension': 'cable-rope-pushdown',
+    }
+    for (const [name, id] of Object.entries(defaults)) expect(getLibraryExerciseId(name)).toBe(id)
+  })
+
   it('every generated exercise resolves by its own name', () => {
     for (const e of generated.exercises) expect(getLibraryExerciseId(e.name)).toBe(e.id)
   })

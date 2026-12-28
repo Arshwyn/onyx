@@ -197,7 +197,7 @@ describe('master list migration (migration A)', () => {
     }
   })
 
-  it('claims the same ex_* rows as before the synonym aliases (the back-fill rule)', () => {
+  it('claims the seven original ex_* rows plus the eight short default names (the back-fill rule)', () => {
     // Mirrors _ex_match in the migration: one library candidate per ex_* row, one ex_* row per library exercise.
     const globals = ['Squat', 'Bench Press', 'Deadlift', 'Overhead Press', 'Dips', 'Lateral Raise', 'Leg Press', 'Dumbbell Row', 'Lunges', 'Pull Up', 'Bicep Curl', 'Tricep Extension', 'Leg Curl', 'Calf Raise', 'Face Pull']
     const cand = []
@@ -215,6 +215,14 @@ describe('master list migration (migration A)', () => {
       ['Dips', 'parallel-bar-dips'],
       ['Lateral Raise', 'dumbbell-lateral-raise'],
       ['Leg Press', 'machine-leg-press'],
+      ['Dumbbell Row', 'dumbbell-row-unilateral'],
+      ['Lunges', 'dumbbell-alternating-forward-lunge'],
+      ['Pull Up', 'pull-ups'],
+      ['Bicep Curl', 'dumbbell-curl'],
+      ['Tricep Extension', 'cable-rope-pushdown'],
+      ['Leg Curl', 'seated-leg-curl'],
+      ['Calf Raise', 'machine-seated-calf-raise'],
+      ['Face Pull', 'cable-rope-face-pulls'],
     ])
   })
 
