@@ -4,6 +4,7 @@ import {
   buildIndex,
   facetOptions,
   filterExercises,
+  highlightRange,
   muscleOf,
   nameTaken,
   recentExerciseIds,
@@ -247,5 +248,37 @@ describe('nameTaken', () => {
     expect(nameTaken('Zercher Squat', LIST, ['My Bench'])).toBe(false);
     expect(nameTaken('', LIST)).toBe(false);
     expect(nameTaken('--', [ex('x', '!!')], ['??'])).toBe(false);
+  });
+});
+
+describe('highlightRange', () => {
+  const mark = (name: string, q: string) => {
+    const r = highlightRange(name, q);
+    return r ? name.slice(r[0], r[1]) : null;
+  };
+
+  it('matches ignoring case', () => {
+    expect(mark('Barbell Bench Press', 'BENCH')).toBe('Bench');
+  });
+
+  it('marks punctuation inside the match: "t bar" in "T-Bar Row"', () => {
+    expect(mark('T-Bar Row', 't bar')).toBe('T-Bar');
+    expect(mark('T-Bar Row', 'tbar')).toBeNull();
+  });
+
+  it('ignores punctuation and extra spaces in the query', () => {
+    expect(mark('Pull-Up', 'pull   up')).toBe('Pull-Up');
+    expect(mark('Pull-Up', 'pull-up')).toBe('Pull-Up');
+    expect(mark('Bench Press', '  press!! ')).toBe('Press');
+  });
+
+  it('copes with doubled separators in the name', () => {
+    expect(mark('Close - Grip Press', 'close grip')).toBe('Close - Grip');
+  });
+
+  it('returns null with no match or an all-punctuation query', () => {
+    expect(highlightRange('Squat', 'deadlift')).toBeNull();
+    expect(highlightRange('Squat', '-- ')).toBeNull();
+    expect(highlightRange('Squat', '')).toBeNull();
   });
 });

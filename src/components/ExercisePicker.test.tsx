@@ -57,6 +57,14 @@ describe('ExercisePicker', () => {
     expect(screen.getByText('All exercises · A to Z')).toBeInTheDocument();
   });
 
+  it('highlights the normalised match, so "t bar" marks "T-Bar"', async () => {
+    renderPicker({ exercises: [ex('lib_t', 'T-Bar Row', { muscle_group: 'Back' }), ...SMALL] });
+    await userEvent.type(screen.getByRole('searchbox'), 't bar');
+    const marked = screen.getByText('T-Bar', { selector: 'mark' });
+    expect(marked).toBeInTheDocument();
+    expect(marked.parentElement).toHaveTextContent('T-Bar Row');
+  });
+
   it('searches by alias and says which alias matched', async () => {
     renderPicker();
     await userEvent.type(screen.getByRole('searchbox'), 'rdl');

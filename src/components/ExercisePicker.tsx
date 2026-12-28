@@ -15,6 +15,7 @@ import {
   buildIndex,
   facetOptions,
   filterExercises,
+  highlightRange,
   muscleOf,
   nameTaken,
   type PickerResult,
@@ -333,14 +334,14 @@ function ChipRow({ label, children }: { label: string; children: React.ReactNode
 }
 
 function Highlighted({ name, query }: { name: string; query: string }) {
-  const q = query.trim().toLowerCase();
-  const at = q ? name.toLowerCase().indexOf(q) : -1;
-  if (at < 0) return <>{name}</>;
+  const range = highlightRange(name, query);
+  if (!range) return <>{name}</>;
+  const [start, end] = range;
   return (
     <>
-      {name.slice(0, at)}
-      <mark className="bg-transparent text-accent-light">{name.slice(at, at + q.length)}</mark>
-      {name.slice(at + q.length)}
+      {name.slice(0, start)}
+      <mark className="bg-transparent text-accent-light">{name.slice(start, end)}</mark>
+      {name.slice(end)}
     </>
   );
 }
