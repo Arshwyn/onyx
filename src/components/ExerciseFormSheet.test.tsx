@@ -14,8 +14,9 @@ vi.mock('../lib/exercise3d/player', () => ({
     speed = 1;
     frame = 0;
     frames = 100;
-    play = vi.fn();
-    pause = vi.fn();
+    playing = true;
+    play = vi.fn(() => { this.playing = true; });
+    pause = vi.fn(() => { this.playing = false; });
     seek = vi.fn((f: number) => { this.frame = f; });
     compare = vi.fn();
     dispose = vi.fn();
@@ -60,6 +61,21 @@ describe('ExerciseFormSheet', () => {
 
     open();
     await waitFor(() => expect(h.load).toHaveBeenLastCalledWith('barbell-bench-press', 'female'));
+  });
+
+  it('shows the label of the player state after a reload', async () => {
+    open();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    // The reloaded clip starts playing, so the label must follow the player.
+    h.load.mockImplementation(async () => {
+      h.instances[0].playing = true;
+      return true;
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Female' }));
+    await waitFor(() => expect(h.load).toHaveBeenLastCalledWith('barbell-bench-press', 'female'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled());
   });
 
   it('sets the player speed', async () => {
