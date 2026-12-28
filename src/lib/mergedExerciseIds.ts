@@ -43,13 +43,18 @@ const mapped = (map: MergedIdMap, id: string): string | undefined =>
 
 type Entry = Routine['exercises'][number];
 
-// Same rule as merge_custom_exercise: a routine that already holds the library
-// exercise keeps its custom entry rather than getting the exercise twice.
+// Every id in the map is a merged, hidden custom exercise. Where the routine
+// already holds the library exercise, its entry could not be seen or edited (and
+// the next save would drop it), so it is dropped here rather than saved.
 const repointEntries = (entries: Entry[], map: MergedIdMap): Entry[] => {
   let out = entries;
   for (const customId of new Set(entries.map(routineEntryId))) {
     const target = mapped(map, customId);
-    if (!target || out.some((e) => routineEntryId(e) === target)) continue;
+    if (!target) continue;
+    if (out.some((e) => routineEntryId(e) === target)) {
+      out = out.filter((e) => routineEntryId(e) !== customId);
+      continue;
+    }
     out = out.map((e) => {
       if (routineEntryId(e) !== customId) return e;
       return typeof e === 'object' && e !== null ? { ...e, id: target } : target;
