@@ -17,10 +17,16 @@
 --     key, or a bare string or number; the matching id is replaced in place
 --     (shape and order kept). daily_overrides only references routines, so it
 --     needs no change.
---   * A log row on a date where the library exercise is already logged, and a
---     routine that already contains the library exercise, are NOT re-pointed
---     (that would create a duplicate). They are reported in the result and the
---     custom exercise then stays visible so nothing is hidden with history left.
+--   * Every log row of the custom exercise is re-pointed, whatever dates the
+--     library exercise is already logged on (workout_logs allows several rows
+--     per exercise and date). Several customs of one user may be merged into
+--     the same library exercise, in any order; each merge has its own ledger
+--     row listing exactly the log ids it moved, so unmerge restores only those.
+--   * A routine that already contains the library exercise is NOT re-pointed
+--     (that would put the exercise in it twice). It is reported in the result
+--     and the custom exercise then stays visible so nothing is hidden with a
+--     routine entry left. (Dropping the duplicate entry instead was left out:
+--     restoring it exactly would need its position recorded for each entry shape.)
 --
 -- Privileges: the merge sets custom_exercises.library_id, so this grants UPDATE on
 -- that single column (plus an owner-scoped UPDATE policy). To make sure that is
@@ -165,7 +171,6 @@ declare
   v_custom record;
   v_target record;
   v_moved_logs jsonb;
-  v_skipped_logs jsonb;
   v_routine_changes jsonb := '[]'::jsonb;
   v_skipped_routines jsonb := '[]'::jsonb;
   v_new jsonb;
@@ -202,23 +207,16 @@ begin
     raise exception 'target is not a library exercise' using errcode = 'P0002';
   end if;
 
-  -- Logs: re-point every row except those on a date where the library exercise
-  -- is already logged (the subquery sees the rows as they were before the update).
+  -- Logs: re-point every row of this user's custom exercise; the moved ids go in
+  -- the ledger so unmerge restores exactly these rows (and no other row of the
+  -- library exercise, including rows moved by another merge).
   with moved as (
     update public.workout_logs w
     set exercise_id = p_global_id
     where w.user_id = v_uid and w.exercise_id = p_custom_id
-      and not exists (
-        select 1 from public.workout_logs o
-        where o.user_id = v_uid and o.exercise_id = p_global_id and o.date = w.date
-      )
     returning w.id
   )
   select coalesce(jsonb_agg(to_jsonb(id)), '[]'::jsonb) into v_moved_logs from moved;
-
-  select coalesce(jsonb_agg(to_jsonb(id)), '[]'::jsonb) into v_skipped_logs
-  from public.workout_logs
-  where user_id = v_uid and exercise_id = p_custom_id;
 
   -- Routines: replace the id in place, one ledger entry per routine with the
   -- original value of each replaced occurrence (in order).
@@ -257,7 +255,7 @@ begin
   end loop;
 
   -- Hide the custom exercise only when nothing was left behind.
-  v_hidden := jsonb_array_length(v_skipped_logs) = 0 and jsonb_array_length(v_skipped_routines) = 0;
+  v_hidden := jsonb_array_length(v_skipped_routines) = 0;
   if v_hidden then
     update public.custom_exercises set library_id = v_target.library_id
     where id::text = p_custom_id and user_id = v_uid;
@@ -269,14 +267,13 @@ begin
   values
     (v_uid, p_custom_id, v_custom.name, p_global_id, v_target.library_id,
      v_moved_logs, v_routine_changes,
-     jsonb_build_object('workout_logs', v_skipped_logs, 'routines', v_skipped_routines))
+     jsonb_build_object('routines', v_skipped_routines))
   returning id into v_merge_id;
 
   return jsonb_build_object(
     'merge_id', v_merge_id,
     'repointed_logs', jsonb_array_length(v_moved_logs),
     'repointed_routines', jsonb_array_length(v_routine_changes),
-    'skipped_logs', v_skipped_logs,
     'skipped_routines', v_skipped_routines,
     'hidden', v_hidden
   );
