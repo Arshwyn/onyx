@@ -1,7 +1,7 @@
 // Maps Onyx exercise names to ids of the talktofit-3d-exercises library.
 //
-// Onyx exercise ids cannot be used as the key (defaults are ex_1..ex_15,
-// custom exercises get their own ids), so the match is by normalised name.
+// Onyx exercise ids are not used as the key (custom exercises get their own
+// ids), so the match is by normalised name.
 // Two sources: the small table below for the bundled lifts (always available,
 // synchronous) and the full generated catalog (catalog.generated.json, built by
 // tools/generate-exercise-catalog.mjs), which is loaded on demand with

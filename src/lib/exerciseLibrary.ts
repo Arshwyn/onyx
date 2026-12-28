@@ -21,26 +21,25 @@ export const slimExercise = (e: Exercise): Exercise => {
 };
 
 /**
- * At most one global row per library_id (an ex_* row wins over a lib_* row, then
- * the first seen), so a library exercise never shows twice. Rows without a
- * library_id are untouched, which is also the whole story before the migration.
+ * At most one global row per library_id (the first seen), so a library exercise
+ * never shows twice. The database has a unique index on library_id, so this is a
+ * safety net. Rows without a library_id are untouched, which is also the whole
+ * story before the master-list migration.
  */
 export const dedupeByLibraryId = (globals: Exercise[]): Exercise[] => {
-  const winner = new Map<string, Exercise>();
-  for (const g of globals) {
-    if (!g.library_id) continue;
-    const current = winner.get(g.library_id);
-    if (!current || (isLegacyId(g.id) && !isLegacyId(current.id))) winner.set(g.library_id, g);
-  }
-  return globals.filter((g) => !g.library_id || winner.get(g.library_id) === g);
+  const seen = new Set<string>();
+  return globals.filter((g) => {
+    if (!g.library_id) return true;
+    if (seen.has(g.library_id)) return false;
+    seen.add(g.library_id);
+    return true;
+  });
 };
-
-const isLegacyId = (id: string | number) => String(id).startsWith('ex_');
 
 /** Custom exercises that were merged into a library exercise are hidden. */
 export const visibleCustoms = (customs: Exercise[]): Exercise[] => customs.filter((c) => !c.library_id);
 
-/** The list every screen uses: library and defaults first-class, merged customs hidden. */
+/** The list every screen uses: library exercises and customs, merged customs hidden. */
 export const buildExerciseList = (globals: Exercise[], customs: Exercise[]): Exercise[] =>
   [...dedupeByLibraryId(globals), ...visibleCustoms(customs)]
     .map(slimExercise)
