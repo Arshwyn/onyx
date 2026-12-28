@@ -4,7 +4,7 @@ import {
   getLogs, getExercises,
   getCircumferences, deleteCircumference
 } from '../dataManager';
-import { searchExercises } from '../lib/exerciseLibrary';
+import LazyExercisePicker, { PickerField } from './LazyExercisePicker';
 import { emitError } from '../lib/toastBus';
 import ConfirmModal from './ConfirmModal';
 import Card from './ui/Card';
@@ -98,7 +98,7 @@ export default function TrendsView() {
   // --- STATE: EXERCISES ---
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [selectedExId, setSelectedExId] = useState<string | number>('');
-  const [exerciseQuery, setExerciseQuery] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [exerciseData, setExerciseData] = useState<TrendPoint[]>([]);
 
   // --- STATE: BODY WEIGHT ---
@@ -255,17 +255,13 @@ export default function TrendsView() {
   };
 
   const selectedExercise = exercises.find(e => String(e.id) === String(selectedExId));
-  const trimmedQuery = exerciseQuery.trim().toLowerCase();
-  const exerciseOptions = trimmedQuery ? searchExercises(exercises, trimmedQuery) : [];
-
   const handleSelectExercise = (ex: Exercise) => {
     setSelectedExId(ex.id);
-    setExerciseQuery('');
+    setPickerOpen(false);
   };
 
   const handleClearExercise = () => {
     setSelectedExId('');
-    setExerciseQuery('');
     setRangeStart(getDateDaysAgo(DEFAULT_RANGE_DAYS));
     setRangeEnd(getLocalDate());
   };
@@ -414,26 +410,13 @@ export default function TrendsView() {
       {mode === 'exercises' && (
         <div>
           <MicroLabel className="block mb-2">Exercise</MicroLabel>
-          <input
-            type="text"
-            value={exerciseQuery}
-            onChange={(e) => setExerciseQuery(e.target.value)}
-            placeholder="Search exercise…"
-            className="w-full bg-surface border border-border-input rounded-lg px-3 py-2.5 text-white text-[13px] outline-none focus:border-accent transition mb-1.5"
+          <PickerField onOpen={() => setPickerOpen(true)} label="Search exercise…" className="!bg-surface !border-border-input !px-3 mb-2.5" />
+          <LazyExercisePicker
+            isOpen={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            onSelect={handleSelectExercise}
+            exercises={exercises}
           />
-          {exerciseOptions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2.5">
-              {exerciseOptions.map(opt => (
-                <button
-                  key={opt.id}
-                  onClick={() => handleSelectExercise(opt)}
-                  className="bg-[#141416] border border-border-input text-text-secondary text-xs font-semibold px-3 py-1.5 rounded-pill whitespace-nowrap hover:text-white transition"
-                >
-                  {opt.name}
-                </button>
-              ))}
-            </div>
-          )}
 
           {!selectedExercise ? (
             <p className="text-center text-text-faint text-xs mt-10">Search for a lift above to see its trend.</p>
