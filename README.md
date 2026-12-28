@@ -294,7 +294,7 @@ IMAGE_TAG=$(git rev-parse --short HEAD) docker compose up -d --build
 `nginx-security-headers.conf` is included by every location in `nginx.conf` and every header uses `always`, so 404s and the health probe carry them too:
 
 - `Strict-Transport-Security: max-age=15552000` (180 days). There is deliberately no `includeSubDomains` (this origin does not control sibling hostnames) and no `preload` (hard to undo); raise the max-age only after a clean period.
-- `Content-Security-Policy` (enforcing): `default-src 'self'`, `script-src 'self'` (no inline script, no `eval`), Google Fonts allowed for styles and fonts, `worker-src 'self' blob:` (the confetti worker), `object-src 'none'`, `frame-ancestors 'none'`.
+- `Content-Security-Policy` (enforcing): `default-src 'self'`, `script-src 'self'` (no inline script, no `eval`), styles and fonts from this origin only, `worker-src 'self' blob:` (the confetti worker), `object-src 'none'`, `frame-ancestors 'none'`.
 - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
 - `Permissions-Policy` denying accelerometer, camera, geolocation, gyroscope, magnetometer, microphone, payment and USB.
 

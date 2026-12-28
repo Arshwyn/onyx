@@ -45,7 +45,7 @@ export default defineConfig({
       workbox: {
         // App-shell precaching only — Supabase requests stay network-only
         // since offline data reads/writes are out of scope.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // The 3D form player (three.js) is large and used rarely: it is not
         // precached. Like the clips and rigs under /exercise-3d/, it is cached
         // at runtime the first time the form sheet opens, so only what was
