@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import RoutineManager from './RoutineManager';
 import {
   getExercises as _getExercises, getRoutines as _getRoutines, saveRoutine as _saveRoutine,
-  deleteRoutine as _deleteRoutine,
+  deleteRoutine as _deleteRoutine, getRecentLogs as _getRecentLogs, getMergedCustoms as _getMergedCustoms,
 } from '../dataManager';
 import type { Exercise, Routine } from '../types';
 
@@ -19,6 +20,8 @@ vi.mock('../dataManager', () => ({
   deleteRoutine: vi.fn(),
   addExercise: vi.fn(),
   deleteCustomExercise: vi.fn(),
+  getRecentLogs: vi.fn(),
+  getMergedCustoms: vi.fn(),
 }));
 
 const EXERCISES: Exercise[] = [
@@ -33,6 +36,8 @@ beforeEach(() => {
   getRoutines.mockResolvedValue([]);
   saveRoutine.mockResolvedValue([{ id: 'new1', days: [], name: 'New Routine', exercises: [], cardio: [] }]);
   deleteRoutine.mockResolvedValue(undefined);
+  vi.mocked(_getRecentLogs).mockResolvedValue([]);
+  vi.mocked(_getMergedCustoms).mockResolvedValue([]);
 });
 
 // Quick-adds a fresh routine from the list screen (typing a name + Add),
@@ -44,14 +49,18 @@ const createAndOpenRoutine = async (name = 'New Routine') => {
   await waitFor(() => expect(screen.getByPlaceholderText('New routine name')).toBeInTheDocument());
   fireEvent.change(screen.getByPlaceholderText('New routine name'), { target: { value: name } });
   fireEvent.click(screen.getByText('Add'));
-  await waitFor(() => expect(screen.getByPlaceholderText('Search or create exercise...')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Search or create exercise...' })).toBeInTheDocument());
+};
+
+// Opens the shared picker from the Add Exercise field and types a query.
+const openPicker = async (query: string) => {
+  await userEvent.click(screen.getByRole('button', { name: 'Search or create exercise...' }));
+  await userEvent.type(await screen.findByRole('searchbox'), query);
 };
 
 const selectExercise = async (name: string) => {
-  const search = screen.getByPlaceholderText('Search or create exercise...');
-  fireEvent.change(search, { target: { value: name } });
-  const option = await screen.findByText(name);
-  fireEvent.click(option);
+  await openPicker(name);
+  await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
 };
 
 // Scoped to the "Exercises" section, not the whole sheet -- the Planned
@@ -186,10 +195,9 @@ describe('RoutineManager list <-> detail navigation', () => {
     // reload already resolved against the plain EXERCISES fixture above.
     getExercises.mockResolvedValueOnce([...EXERCISES, { id: 'custom_9', name: 'Bulgarian Split Squat' }]);
 
-    const search = screen.getByPlaceholderText('Search or create exercise...');
-    fireEvent.change(search, { target: { value: 'Bulgarian Split Squat' } });
+    await openPicker('Bulgarian Split Squat');
 
-    fireEvent.click(await screen.findByText('+ Create "Bulgarian Split Squat" as new exercise'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Create custom exercise: Bulgarian Split Squat' }));
 
     await waitFor(() => expect(addExercise).toHaveBeenCalledWith('Bulgarian Split Squat', null));
     expect(await screen.findByText('Bulgarian Split Squat')).toBeInTheDocument();
@@ -203,13 +211,20 @@ describe('RoutineManager list <-> detail navigation', () => {
 
     getExercises.mockResolvedValueOnce([...EXERCISES, { id: 'custom_9', name: 'Cable Fly', mechanic: 'isolation' }]);
 
-    const search = screen.getByPlaceholderText('Search or create exercise...');
-    fireEvent.change(search, { target: { value: 'Cable Fly' } });
+    await openPicker('Cable Fly');
 
-    fireEvent.click(await screen.findByText('Isolation'));
-    fireEvent.click(await screen.findByText('+ Create "Cable Fly" as new exercise'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Isolation' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Create custom exercise: Cable Fly' }));
 
     await waitFor(() => expect(addExercise).toHaveBeenCalledWith('Cable Fly', 'isolation'));
+  });
+
+  it('leaves exercises already in the routine out of the picker', async () => {
+    await createAndOpenRoutine();
+    await selectExercise('Barbell Squat');
+    await openPicker('squat');
+    expect(await screen.findByText(/Try fewer filters/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Barbell Squat/ })).not.toBeInTheDocument();
   });
 });
 
