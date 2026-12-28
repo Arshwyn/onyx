@@ -1,5 +1,5 @@
 # --- Build stage ---
-FROM node:26.13.0-alpine3.24 AS builder
+FROM node:26.13.0-alpine3.24@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS builder
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ COPY . .
 RUN npm run build
 
 # --- Runtime stage ---
-FROM nginx:1.31.8-alpine3.24
+FROM nginx:1.31.8-alpine3.24@sha256:fed7e14be83cbd2661a75cdc5b872d936cf155d46c327084d30b8df19ae88d72
 
 RUN apk upgrade --no-cache brotli-libs curl libcurl
 
