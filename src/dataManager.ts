@@ -846,24 +846,30 @@ export interface UnmergeReport {
 let mergeSupportKnown = false;
 let mergeSupportMissing = false;
 
+// Postgres / PostgREST codes meaning the column or table does not exist.
+const MISSING_SCHEMA_CODES = new Set(['42703', '42P01', 'PGRST204', 'PGRST205']);
+
 /**
  * True when migrations A and B are applied (library_id on both exercise tables
- * and the ledger table are readable). A positive answer and a completed probe
- * that returned errors (migration not applied) are both remembered for the
- * session, so repeated calls make no queries. A probe that throws (offline) is
- * not remembered and is retried the next time.
+ * and the ledger table are readable). A positive answer is remembered for the
+ * session. A negative is remembered only when every error is clearly a missing
+ * schema object (the migration is not applied), so repeated calls make no
+ * queries. Any other error (network failure, no code) and a thrown probe are
+ * not remembered and are retried the next time. Trade-off: a migration applied
+ * mid-session stays hidden until the app is reloaded.
  */
 export const getMergeSupport = async (): Promise<boolean> => {
     if (mergeSupportKnown) return true;
     if (mergeSupportMissing) return false;
     try {
-        const [g, c, m] = await Promise.all([
+        const results = await Promise.all([
             supabase.from('global_exercises').select('library_id').limit(1),
             supabase.from('custom_exercises').select('library_id').limit(1),
             supabase.from('exercise_merges').select('id').limit(1),
         ]);
-        mergeSupportKnown = !g.error && !c.error && !m.error;
-        mergeSupportMissing = !mergeSupportKnown;
+        const errors = results.map((r) => r.error).filter((e) => !!e);
+        mergeSupportKnown = errors.length === 0;
+        mergeSupportMissing = errors.length > 0 && errors.every((e) => MISSING_SCHEMA_CODES.has(String(e?.code)));
     } catch {
         mergeSupportKnown = false;
     }
