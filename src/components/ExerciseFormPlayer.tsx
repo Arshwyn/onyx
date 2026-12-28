@@ -61,6 +61,10 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
   // synchronously and must keep its context, on a real unmount nothing does.
   useEffect(() => {
     const canvas = canvasRef.current!;
+    // A new data base starts over: clear an earlier 'nowebgl' or 'error' so
+    // the new player's load is shown as loading.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStatus('loading');
     try {
       playerRef.current = new ExercisePlayer(canvas, {
         data: dataBase,
@@ -70,7 +74,6 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
       });
     } catch {
       // Player creation is an external-system call, so the failure is reported from the effect.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setStatus('nowebgl');
     }
     return () => {
