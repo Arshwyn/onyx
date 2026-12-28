@@ -19,12 +19,11 @@ export const palette = {
 
 // Intentionally off the Tailwind palette: no token carries these.
 export const offPalette = {
-  confettiGreen: '#22c55e',
   confettiGold: '#fbbf24',
   prYellow: '#facc15',
 } as const;
 
-export const confettiColors = [offPalette.confettiGreen, palette.textPrimary, offPalette.confettiGold];
+export const confettiColors = [palette.success, palette.textPrimary, offPalette.confettiGold];
 
 /** `#rrggbb` to `rgba(r,g,b,alpha)`. */
 export function withAlpha(hex: string, alpha: number): string {

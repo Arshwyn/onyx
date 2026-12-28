@@ -8,7 +8,7 @@ const config = {
   particleCount: 150,
   spread: 70,
   origin: { y: 0.6 },
-  colors: ['#22c55e', '#ffffff', '#fbbf24'],
+  colors: ['#4ade80', '#ffffff', '#fbbf24'],
 };
 
 describe('fireMaxConfetti', () => {

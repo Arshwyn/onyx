@@ -37,7 +37,7 @@ describe('palette', () => {
   });
 
   it('keeps the confetti colours', () => {
-    expect(confettiColors).toEqual(['#22c55e', '#ffffff', '#fbbf24']);
+    expect(confettiColors).toEqual(['#4ade80', '#ffffff', '#fbbf24']);
   });
 
   it('converts hex to rgba', () => {
