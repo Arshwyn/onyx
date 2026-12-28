@@ -34,7 +34,15 @@
     "diamond pushup": "diamond-push-ups",
     "woodchop": "cable-wood-chopper",
     "cable woodchop": "cable-wood-chopper",
-    "back extensions": "back-extension"
+    "back extensions": "back-extension",
+    "pull up": "pull-ups",
+    "leg curl": "seated-leg-curl",
+    "face pull": "cable-rope-face-pulls",
+    "calf raise": "machine-seated-calf-raise",
+    "bicep curl": "dumbbell-curl",
+    "dumbbell row": "dumbbell-row-unilateral",
+    "lunges": "dumbbell-alternating-forward-lunge",
+    "tricep extension": "cable-rope-pushdown"
   },
   "redirects": {}
 }
