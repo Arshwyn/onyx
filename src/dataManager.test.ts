@@ -281,6 +281,37 @@ describe('flushWriteQueue', () => {
   });
 });
 
+describe('flushWriteQueue after a merge', () => {
+  const queued = [{ id: 1, type: 'addLog', args: ['2026-01-02', '41', [], 'user-1'] }];
+
+  const database = (customLibraryId: string | null) => {
+    const logs = makeBuilder({ data: [{ id: 99 }], error: null, status: 201 });
+    mockSupabase.from.mockImplementation((table) => {
+      if (table === 'global_exercises') return makeBuilder({ data: [{ id: 'lib_pull-ups', name: 'Pull Ups', library_id: 'pull-ups' }], error: null });
+      if (table === 'custom_exercises') return makeBuilder({ data: [{ id: 41, name: 'Pullups', library_id: customLibraryId }], error: null });
+      return logs;
+    });
+    return logs;
+  };
+
+  const inserted = (logs: ReturnType<typeof makeBuilder>) => (logs.insert as ReturnType<typeof vi.fn>).mock.calls[0][0][0].exercise_id;
+
+  beforeEach(() => vi.mocked(getQueuedWrites).mockResolvedValue(queued as never));
+
+  it('replays a log queued under a merged custom id onto the library exercise', async () => {
+    const logs = database('pull-ups');
+    await flushWriteQueue();
+    expect(inserted(logs)).toBe('lib_pull-ups');
+  });
+
+  it('keeps the custom id once the merge has been undone, whatever was stored', async () => {
+    localStorage.setItem('onyx_merged_custom_ids', JSON.stringify({ 41: 'lib_pull-ups' }));
+    const logs = database(null);
+    await flushWriteQueue();
+    expect(inserted(logs)).toBe('41');
+  });
+});
+
 describe('getLogs', () => {
   it('returns an empty array and surfaces a toast when the query fails', async () => {
     mockSupabase.from.mockReturnValue(makeBuilder({ data: null, error: { message: 'boom' } }));
