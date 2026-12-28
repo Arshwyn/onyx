@@ -204,7 +204,7 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="w-full h-11 bg-[#141416] border border-border-input rounded-lg pl-3 pr-11 text-white text-base outline-none focus:border-accent transition"
+            className="w-full h-11 bg-field border border-border-input rounded-lg pl-3 pr-11 text-white text-base outline-none focus:border-accent transition"
           />
           {query && (
             <button
@@ -305,7 +305,7 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
               <button
                 type="button"
                 onClick={() => setLimit((n) => n + PICKER_PAGE_SIZE)}
-                className="w-full min-h-[44px] mt-2.5 border border-border-input bg-[#141416] rounded-lg text-accent-light text-xs font-bold font-display"
+                className="w-full min-h-[44px] mt-2.5 border border-border-input bg-field rounded-lg text-accent-light text-xs font-bold font-display"
               >
                 Show more ({results.length - shown.length} left)
               </button>

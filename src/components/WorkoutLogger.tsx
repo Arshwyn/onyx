@@ -310,8 +310,8 @@ export default function WorkoutLogger() {
                 </div>
 
                 <div className="flex gap-2 mt-2">
-                  <button onClick={handleAddSet} className="flex-1 bg-[#141416] border border-border-input text-text-tertiary text-[11px] font-bold py-2 rounded-lg hover:text-white transition">+ Set</button>
-                  <button onClick={() => openCalculator(maxSetWeight)} className="flex-1 bg-[#141416] border border-border-input text-text-tertiary text-[11px] font-bold py-2 rounded-lg hover:text-white transition flex items-center justify-center gap-1.5">
+                  <button onClick={handleAddSet} className="flex-1 bg-field border border-border-input text-text-tertiary text-[11px] font-bold py-2 rounded-lg hover:text-white transition">+ Set</button>
+                  <button onClick={() => openCalculator(maxSetWeight)} className="flex-1 bg-field border border-border-input text-text-tertiary text-[11px] font-bold py-2 rounded-lg hover:text-white transition flex items-center justify-center gap-1.5">
                     <svg width="13" height="13" viewBox="0 0 24 24" className="flex-shrink-0"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth={2}></circle><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" strokeWidth={2}></circle></svg>
                     Calc Plates
                   </button>

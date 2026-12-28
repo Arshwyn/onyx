@@ -426,7 +426,7 @@ export default function TrendsView() {
                 <div className="font-mono text-[11px] text-accent-light font-bold truncate">
                   Showing: {selectedExercise.name}
                 </div>
-                <button onClick={handleClearExercise} className="flex-shrink-0 bg-[#1a1a1e] border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
+                <button onClick={handleClearExercise} className="flex-shrink-0 bg-control border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
               </div>
 
               {renderDateRange()}

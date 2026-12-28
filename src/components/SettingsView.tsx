@@ -475,7 +475,7 @@ function ProgressionSettingsSheet({ onClose, weightUnit, progressionStep, mechan
       {error && <p className="text-danger text-[11px] mt-3">{error}</p>}
 
       <div className="flex gap-2.5 mt-4">
-        <button onClick={onClose} className="flex-1 bg-[#1a1a1e] border border-border-pill text-text-secondary font-bold text-xs uppercase tracking-wide py-2.5 rounded-lg hover:text-white transition">
+        <button onClick={onClose} className="flex-1 bg-control border border-border-pill text-text-secondary font-bold text-xs uppercase tracking-wide py-2.5 rounded-lg hover:text-white transition">
           Cancel
         </button>
         <button onClick={handleSave} className="flex-1 bg-accent text-white font-extrabold text-xs uppercase tracking-wide py-2.5 rounded-lg hover:bg-accent-light transition">
@@ -693,7 +693,7 @@ function ProfileSheet({ onClose, profile, setProfile }: ProfileSheetProps) {
       )}
 
       <div className="flex gap-2.5">
-        <button onClick={onClose} className="flex-1 bg-[#1a1a1e] border border-border-pill text-text-secondary font-bold text-xs uppercase tracking-wide py-2.5 rounded-lg hover:text-white transition">
+        <button onClick={onClose} className="flex-1 bg-control border border-border-pill text-text-secondary font-bold text-xs uppercase tracking-wide py-2.5 rounded-lg hover:text-white transition">
           Cancel
         </button>
         <button onClick={handleUpdate} disabled={loading} className="flex-1 bg-accent text-white font-extrabold text-xs uppercase tracking-wide py-2.5 rounded-lg hover:bg-accent-light transition disabled:opacity-60">

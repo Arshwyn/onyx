@@ -16,7 +16,7 @@ interface PillProps {
 export default function Pill({ children, onClick, active = false, pressed, mono = false, disabled = false, className = '' }: PillProps) {
   const base = active
     ? 'bg-accent border-accent text-white'
-    : 'bg-[#141416] border-border-input text-text-tertiary';
+    : 'bg-field border-border-input text-text-tertiary';
   return (
     <button
       type="button"

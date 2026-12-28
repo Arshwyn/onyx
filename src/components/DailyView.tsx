@@ -697,14 +697,14 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
       </div>
 
       <div className="flex justify-between items-center mb-3.5">
-        <button onClick={() => changeDay(-1)} aria-label="Previous day" className="w-7 h-7 flex-shrink-0 rounded-pill bg-[#141416] border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
+        <button onClick={() => changeDay(-1)} aria-label="Previous day" className="w-7 h-7 flex-shrink-0 rounded-pill bg-field border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
           <span className="text-base leading-none">&#8249;</span>
         </button>
         <div className="flex items-center gap-2">
           <span className="font-mono text-[11px] font-bold text-accent uppercase tracking-[0.08em]">{formattedDate}</span>
-          {!isToday && (<button onClick={jumpToToday} className="bg-[#141416] text-[9px] font-bold uppercase px-2 py-0.5 rounded-pill text-text-muted border border-border-input hover:text-white whitespace-nowrap">Today</button>)}
+          {!isToday && (<button onClick={jumpToToday} className="bg-field text-[9px] font-bold uppercase px-2 py-0.5 rounded-pill text-text-muted border border-border-input hover:text-white whitespace-nowrap">Today</button>)}
         </div>
-        <button onClick={() => changeDay(1)} aria-label="Next day" className="w-7 h-7 flex-shrink-0 rounded-pill bg-[#141416] border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
+        <button onClick={() => changeDay(1)} aria-label="Next day" className="w-7 h-7 flex-shrink-0 rounded-pill bg-field border border-border-input text-text-muted flex items-center justify-center hover:text-white transition">
           <span className="text-base leading-none">&#8250;</span>
         </button>
       </div>
@@ -726,7 +726,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                   <button
                     key={r.id}
                     onClick={() => handleAdHocOverride(r.id)}
-                    className="w-full text-left px-2.5 py-2 text-[13px] font-semibold text-text-secondary hover:bg-[#1a1a1e] hover:text-white rounded-lg transition flex justify-between items-center"
+                    className="w-full text-left px-2.5 py-2 text-[13px] font-semibold text-text-secondary hover:bg-control hover:text-white rounded-lg transition flex justify-between items-center"
                   >
                     <span>{r.name}</span>
                     <span className="text-[10px] text-text-faint uppercase">{r.days.map(d => d.slice(0, 3)).join(', ')}</span>
@@ -747,7 +747,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
 
         <div className="flex items-center gap-2 flex-shrink-0">
           {!isToday && !isNoRoutine && !isScheduledRest && <button onClick={handleSwapToToday} className="text-[9px] font-bold uppercase bg-accent/15 text-accent-light border border-accent/40 px-2.5 py-1.5 rounded-pill whitespace-nowrap hover:bg-accent/25 transition">Do This Today</button>}
-          {!isScheduledRest && !isNoRoutine && !isAdHocRest && <button onClick={handleToggleAdHocRest} className="text-[10px] font-bold uppercase bg-[#141416] border border-border-input text-text-tertiary px-3 py-1.5 rounded-pill hover:text-white transition">Rest</button>}
+          {!isScheduledRest && !isNoRoutine && !isAdHocRest && <button onClick={handleToggleAdHocRest} className="text-[10px] font-bold uppercase bg-field border border-border-input text-text-tertiary px-3 py-1.5 rounded-pill hover:text-white transition">Rest</button>}
         </div>
       </div>
 
@@ -952,7 +952,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                                         <button onClick={() => handleAddSet(ex.id)} className="flex-1 text-center py-2 text-[11px] font-bold text-accent/80 hover:text-accent-light uppercase tracking-widest border border-dashed border-accent/30 rounded-lg hover:bg-accent/10 transition">
                                             + Set
                                         </button>
-                                        <button onClick={() => { const idx = focusedSet && focusedSet.exId === ex.id ? focusedSet.index : 0; openCalculator(setInputs[ex.id]?.[idx]?.weight ?? ''); }} className="flex-1 flex items-center justify-center gap-1.5 text-center py-2 text-[11px] font-bold text-text-tertiary hover:text-white uppercase tracking-widest border border-border-input rounded-lg hover:bg-[#141416] transition">
+                                        <button onClick={() => { const idx = focusedSet && focusedSet.exId === ex.id ? focusedSet.index : 0; openCalculator(setInputs[ex.id]?.[idx]?.weight ?? ''); }} className="flex-1 flex items-center justify-center gap-1.5 text-center py-2 text-[11px] font-bold text-text-tertiary hover:text-white uppercase tracking-widest border border-border-input rounded-lg hover:bg-field transition">
                                             <svg width="12" height="12" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth={2}></circle><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" strokeWidth={2}></circle></svg>
                                             Calc Plates
                                         </button>
@@ -962,7 +962,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                                         <button onClick={() => handleLogExercise(ex.id)} className="flex-[2] bg-accent text-white font-extrabold py-2.5 rounded-lg hover:bg-accent-light transition tracking-wide text-[11px] uppercase">
                                             Complete Exercise
                                         </button>
-                                        <button onClick={() => handleSkipExercise(ex.id)} className="flex-1 bg-[#141416] border border-border-input text-text-tertiary font-bold py-2.5 rounded-lg hover:text-white transition tracking-wide text-[11px] uppercase">
+                                        <button onClick={() => handleSkipExercise(ex.id)} className="flex-1 bg-field border border-border-input text-text-tertiary font-bold py-2.5 rounded-lg hover:text-white transition tracking-wide text-[11px] uppercase">
                                             Skip
                                         </button>
                                     </div>

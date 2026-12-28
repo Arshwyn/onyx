@@ -222,7 +222,7 @@ export default function HistoryView() {
 
       <div className="flex justify-between items-center mt-1.5 mb-3.5">
         <h1 className="font-display font-bold italic text-2xl uppercase text-white m-0">History</h1>
-        <button onClick={downloadCSV} className="bg-[#141416] border border-border-input text-text-secondary text-[11px] font-bold px-3 py-1.5 rounded-lg hover:text-white transition">Export CSV</button>
+        <button onClick={downloadCSV} className="bg-field border border-border-input text-text-secondary text-[11px] font-bold px-3 py-1.5 rounded-lg hover:text-white transition">Export CSV</button>
       </div>
 
       <div className="mb-3.5">
@@ -241,13 +241,13 @@ export default function HistoryView() {
             <DatePill value={filterEnd} onChange={setFilterEnd} />
           </div>
           {(filterStart || filterEnd) && (
-            <button onClick={clearFilters} className="flex-shrink-0 bg-[#1a1a1e] border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
+            <button onClick={clearFilters} className="flex-shrink-0 bg-control border border-border-pill text-text-tertiary text-[11px] font-bold px-2.5 py-1 rounded-pill hover:text-white transition">Clear</button>
           )}
         </div>
       </div>
 
       {lastDeleted && (
-        <div className="flex justify-between items-center bg-[#1a1a1e] border border-border-pill rounded-lg px-3.5 py-2.5 mb-3">
+        <div className="flex justify-between items-center bg-control border border-border-pill rounded-lg px-3.5 py-2.5 mb-3">
           <span className="text-xs text-text-tertiary">Entry deleted</span>
           <button onClick={undoDelete} className="bg-none border-none text-accent-light text-xs font-bold cursor-pointer">Undo</button>
         </div>
@@ -273,7 +273,7 @@ export default function HistoryView() {
                           <div className="font-mono text-[13px] text-white font-bold">{item.duration} min</div>
                           {item.distance && <div className="font-mono text-[10px] text-text-muted">{item.distance} {distUnit}</div>}
                         </div>
-                        <button onClick={() => startEditing(item)} className="bg-[#141416] border border-border-input text-text-tertiary text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Edit</button>
+                        <button onClick={() => startEditing(item)} className="bg-field border border-border-input text-text-tertiary text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Edit</button>
                         <button onClick={() => handleDelete(item)} className="bg-danger-bg border border-danger-border text-danger text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Del</button>
                       </div>
                     </div>
@@ -289,7 +289,7 @@ export default function HistoryView() {
                       <div className="font-mono text-[10.5px] text-text-muted mt-0.5">{item.date}</div>
                     </div>
                     <div className="flex gap-1.5 flex-shrink-0">
-                      <button onClick={() => startEditing(item)} className="bg-[#141416] border border-border-input text-text-tertiary text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Edit</button>
+                      <button onClick={() => startEditing(item)} className="bg-field border border-border-input text-text-tertiary text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Edit</button>
                       <button onClick={() => handleDelete(item)} className="bg-danger-bg border border-danger-border text-danger text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg hover:text-white transition">Del</button>
                     </div>
                   </div>
@@ -351,7 +351,7 @@ export default function HistoryView() {
             )}
 
             <div className="flex gap-2.5">
-              <button onClick={() => setEditingLog(null)} className="flex-1 bg-[#1a1a1e] border border-border-pill text-text-secondary font-bold text-xs py-2.5 rounded-lg hover:text-white transition">Cancel</button>
+              <button onClick={() => setEditingLog(null)} className="flex-1 bg-control border border-border-pill text-text-secondary font-bold text-xs py-2.5 rounded-lg hover:text-white transition">Cancel</button>
               <button onClick={saveEdit} className="flex-1 bg-accent border-none text-white font-extrabold text-xs uppercase py-2.5 rounded-lg hover:bg-accent-light transition">Save</button>
             </div>
           </>
