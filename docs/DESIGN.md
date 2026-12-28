@@ -139,6 +139,5 @@ These literals exist in the code today; this list records them and is not an ins
 - `WorkoutLogger` passes inline `#27272a`, `#93c5fd` and `rgba(59,130,246,0.2)` to the Log toggle options.
 - `icons.tsx` default colours (`#ffffff`) and the progress ring strokes (`#27272a`, `#3b82f6`).
 - The confetti colours (`#22c55e` green, `#fbbf24` gold) and the PR badge yellow (`#facc15`) are intentionally off-palette; they live in `src/lib/palette.ts`.
-- `DailyView` done and suggestion badges use `green-500` at 15% and 40% (the confetti green) rather than the `success` tint `StatusBadge` now uses.
 - `bg-black`, `bg-white` and `text-black` are used directly for the page, primary buttons and their text.
 - `src/App.css` (unused Vite template) contains leftovers such as `#646cffaa`.

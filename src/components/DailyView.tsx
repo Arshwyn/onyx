@@ -811,7 +811,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                       <span className="font-mono text-[13px] text-white font-semibold">Target: {planned.duration}m</span>
                     </div>
                     {isDone ? (
-                      <button onClick={() => handleDeleteCardio(matchedLog.id)} className="text-[9px] font-extrabold uppercase tracking-wide bg-green-500/15 text-success border border-green-500/40 px-2 py-0.5 rounded hover:text-danger transition">Done &#10005;</button>
+                      <button onClick={() => handleDeleteCardio(matchedLog.id)} className="text-[9px] font-extrabold uppercase tracking-wide bg-success/15 text-success border border-success/40 px-2 py-0.5 rounded hover:text-danger transition">Done &#10005;</button>
                     ) : (
                       <button onClick={() => handleCompletePlannedCardio(planned)} className="bg-white text-black font-bold text-[11px] px-3 py-1.5 rounded-lg hover:bg-button-hover transition">Log</button>
                     )}
@@ -899,7 +899,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
                                 <div className="mt-1.5">
                                     <button
                                         onClick={(e) => { e.stopPropagation(); toggleSuggestionExpand(ex.id); }}
-                                        className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded tracking-wide border ${suggestion.kind === 'ADD_WEIGHT' ? 'bg-green-500/15 text-success border-green-500/40' : 'bg-warning/12 text-warning border-warning/35'}`}
+                                        className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded tracking-wide border ${suggestion.kind === 'ADD_WEIGHT' ? 'bg-success/15 text-success border-success/40' : 'bg-warning/12 text-warning border-warning/35'}`}
                                     >
                                         {suggestion.kind === 'ADD_WEIGHT' ? `↑ ${suggestion.weight} ${weightUnit.toLowerCase()}` : '+ REPS'}
                                     </button>
