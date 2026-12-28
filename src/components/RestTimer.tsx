@@ -85,7 +85,7 @@ export default function RestTimer() {
 
   return (
     <div className="fixed left-3.5 right-3.5 bottom-[104px] z-40 animate-fade-in">
-      <div className="bg-[rgba(17,17,20,0.96)] border border-[rgba(59,130,246,0.25)] rounded-2xl shadow-timer p-4">
+      <div className="bg-timer-panel border border-accent/25 rounded-2xl shadow-timer p-4">
         <div className="flex justify-between items-center mb-3">
           <div className="flex items-center gap-[7px]">
             <span className="text-[10px] text-accent-light font-extrabold uppercase tracking-[0.06em]">Rest Timer</span>

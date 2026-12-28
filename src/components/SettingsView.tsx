@@ -243,7 +243,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
 
       <Card className="flex items-center justify-between gap-3 mb-3.5 cursor-pointer" onClick={() => setProfileOpen(true)}>
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-pill bg-[#1e3a5f] text-accent-light font-display font-bold text-sm flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-pill bg-avatar text-accent-light font-display font-bold text-sm flex items-center justify-center shrink-0">
             {getInitials(profile.name, profile.email)}
           </div>
           <div className="min-w-0">
@@ -663,7 +663,7 @@ function ProfileSheet({ onClose, profile, setProfile }: ProfileSheetProps) {
         onClose={() => setEmailConfirmOpen(false)}
       />
 
-      <div className="w-16 h-16 rounded-pill bg-[#1e3a5f] text-accent-light font-display font-bold text-xl flex items-center justify-center mx-auto mb-4">
+      <div className="w-16 h-16 rounded-pill bg-avatar text-accent-light font-display font-bold text-xl flex items-center justify-center mx-auto mb-4">
         {getInitials(name, profile.email)}
       </div>
 

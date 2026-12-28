@@ -180,7 +180,7 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
   };
 
   const ready = status === 'ready';
-  const ctl = 'min-h-[44px] min-w-[44px] bg-[#18181b] border border-border-input rounded-lg text-white text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default';
+  const ctl = 'min-h-[44px] min-w-[44px] bg-surface-raised border border-border-input rounded-lg text-white text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default';
 
   return (
     <div>
@@ -192,7 +192,7 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
         {status === 'error' && (
           <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
             <p className="m-0 text-xs text-text-tertiary">Could not load the 3D form</p>
-            <button type="button" onClick={handleRetry} className="min-h-[44px] rounded-lg border border-border-input bg-[#18181b] px-4 text-xs font-bold text-accent-light cursor-pointer">Retry</button>
+            <button type="button" onClick={handleRetry} className="min-h-[44px] rounded-lg border border-border-input bg-surface-raised px-4 text-xs font-bold text-accent-light cursor-pointer">Retry</button>
           </div>
         )}
         {status === 'nowebgl' && (

@@ -194,7 +194,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
                     <label className="flex items-start gap-2.5 min-h-[44px] cursor-pointer">
                       <input
                         type="checkbox"
-                        className="mt-1 w-5 h-5 accent-[#3b82f6] shrink-0"
+                        className="mt-1 w-5 h-5 accent-accent shrink-0"
                         checked={!unchecked.has(key)}
                         aria-label={`Merge ${p.custom.name} into ${p.target.name}`}
                         onChange={() => {
