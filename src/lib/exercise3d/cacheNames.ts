@@ -1,4 +1,4 @@
-// Service worker cache names for the 3D form data. Shared by vite.config.ts
+// Service worker cache names for the 3D Exercise Guide data. Shared by vite.config.ts
 // (which creates the caches) and formCache.ts (which clears them), so the two
 // cannot drift apart.
 

@@ -5,7 +5,7 @@ interface ShowFormButtonProps {
   onOpen: () => void;
 }
 
-// Opens the 3D form sheet for an exercise. Callers decide visibility with
+// Opens the Exercise Guide for an exercise. Callers decide visibility with
 // canShowForm(). The click never bubbles, so it is safe inside tappable cards.
 export default function ShowFormButton({ exerciseName, onOpen }: ShowFormButtonProps) {
   return (

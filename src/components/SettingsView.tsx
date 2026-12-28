@@ -219,9 +219,9 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
   const handleClearFormCache = async () => {
     try {
       await clearFormCache();
-      emitInfo('Cached forms cleared');
+      emitInfo('Cached guides cleared');
     } catch {
-      emitError('Could not clear cached forms');
+      emitError('Could not clear cached guides');
     }
   };
 
@@ -286,7 +286,7 @@ export default function SettingsView({ resetTrigger }: SettingsViewProps) {
         {mergeAvailable && <NavRow label="Review Matches" subLabel="Merge custom exercises into the library list" onClick={() => setMergeOpen(true)} />}
         <NavRow label="Manage Routines" subLabel={routineCount === null ? '' : `${routineCount} routine${routineCount === 1 ? '' : 's'}`} onClick={() => setRoutinesOpen(true)} />
         <NavRow label="Export All Data" subLabel="Download a JSON backup" onClick={() => setExportOpen(true)} />
-        <NavRow label="Clear Cached Forms" subLabel="Free storage used by 3D forms you viewed" onClick={handleClearFormCache} />
+        <NavRow label="Clear Cached Guides" subLabel="Free storage used by exercise guides you viewed" onClick={handleClearFormCache} />
       </div>
 
       <button onClick={handleLogout} className="w-full py-3.5 rounded-card border border-danger-border text-danger bg-danger-bg font-bold uppercase tracking-widest text-xs hover:bg-danger/10 transition">

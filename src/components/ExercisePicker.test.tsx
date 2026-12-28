@@ -212,7 +212,7 @@ describe('ExercisePicker', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Exercise Guide for Barbell Bench Press' }));
       expect(screen.getByRole('dialog', { name: 'Barbell Bench Press exercise guide' })).toBeInTheDocument();
       expect(onSelect).not.toHaveBeenCalled();
-      // Escape closes only the form sheet, not the picker under it.
+      // Escape closes only the Exercise Guide, not the picker under it.
       await userEvent.keyboard('{Escape}');
       expect(onClose).not.toHaveBeenCalled();
     });

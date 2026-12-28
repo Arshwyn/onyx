@@ -68,7 +68,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
   // Modal & Calc
   const [modalConfig, setModalConfig] = useState<ModalConfig>({ isOpen: false, title: '', message: '', onConfirm: () => {}, isDestructive: false });
   const [showCalc, setShowCalc] = useState(false);
-  // Name of the exercise whose 3D form sheet is open (one sheet for all cards).
+  // Name of the exercise whose Exercise Guide is open (one sheet for all cards).
   const [formExerciseName, setFormExerciseName] = useState<string | null>(null);
   const [calcInitWeight, setCalcInitWeight] = useState<string | number>('');
   // Which set's weight input the user last focused, per exercise -- the dedicated

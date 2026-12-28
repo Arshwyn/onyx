@@ -188,11 +188,11 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
       <div className="relative mb-3 aspect-[4/3] w-full overflow-hidden rounded-card border border-border-input bg-black">
         <canvas ref={canvasRef} className="block h-full w-full touch-none" aria-label="3D exercise guide" />
         {status === 'loading' && (
-          <p className="absolute inset-0 m-0 flex items-center justify-center text-xs text-text-muted">Loading 3D form...</p>
+          <p className="absolute inset-0 m-0 flex items-center justify-center text-xs text-text-muted">Loading exercise guide...</p>
         )}
         {status === 'error' && (
           <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-            <p className="m-0 text-xs text-text-tertiary">Could not load the 3D form</p>
+            <p className="m-0 text-xs text-text-tertiary">Could not load the exercise guide</p>
             <button type="button" onClick={handleRetry} className="min-h-[44px] rounded-lg border border-border-input bg-surface-raised px-4 text-xs font-bold text-accent-light cursor-pointer">Retry</button>
           </div>
         )}

@@ -113,7 +113,7 @@ describe('ExerciseFormSheet', () => {
   it('shows an error with retry when the load fails', async () => {
     h.load.mockRejectedValueOnce(new Error('offline'));
     open();
-    expect(await screen.findByText('Could not load the 3D form')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load the exercise guide')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled());
     expect(h.load).toHaveBeenCalledTimes(2);

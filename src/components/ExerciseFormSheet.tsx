@@ -17,7 +17,7 @@ export default function ExerciseFormSheet({ isOpen, onClose, exerciseName }: Exe
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title={`${exerciseName} exercise guide`} scrollable>
       {isOpen && libraryId && dataBase && (
-        <Suspense fallback={<p className="m-0 py-10 text-center text-text-muted text-xs">Loading 3D form...</p>}>
+        <Suspense fallback={<p className="m-0 py-10 text-center text-text-muted text-xs">Loading exercise guide...</p>}>
           <ExerciseFormPlayer libraryId={libraryId} dataBase={dataBase} />
         </Suspense>
       )}

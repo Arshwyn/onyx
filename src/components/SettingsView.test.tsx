@@ -109,7 +109,7 @@ describe('SettingsView', () => {
     expect(await screen.findByText('1 routine')).toBeInTheDocument();
   });
 
-  it('clears the cached 3D forms from the Settings list', async () => {
+  it('clears the cached guides from the Settings list', async () => {
     const user = userEvent.setup();
     const del = vi.fn().mockResolvedValue(true);
     vi.stubGlobal('caches', { delete: del });
@@ -119,9 +119,9 @@ describe('SettingsView', () => {
     render(<SettingsView resetTrigger={0} />);
     await screen.findByText('lifter@example.com');
 
-    await user.click(screen.getByRole('button', { name: /Clear Cached Forms/ }));
+    await user.click(screen.getByRole('button', { name: /Clear Cached Guides/ }));
 
-    await waitFor(() => expect(toasts).toContain('Cached forms cleared'));
+    await waitFor(() => expect(toasts).toContain('Cached guides cleared'));
     expect(del).toHaveBeenCalledWith('exercise-3d-data');
     window.removeEventListener('onyx-toast', onToast);
     vi.unstubAllGlobals();
