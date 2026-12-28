@@ -3,10 +3,11 @@
 // picker opens (it lives in the picker's lazy chunk). Everything degrades to
 // "less": no recents or no merge note, never an error.
 import { getMergedCustoms, getRecentLogs } from '../dataManager';
+import { RECENT_EXERCISE_IDS_CACHE_KEY } from './cacheKeys';
 import type { Exercise } from '../types';
 import { recentExerciseIds, recentExercises } from './exercisePicker';
 
-const RECENT_CACHE_KEY = 'onyx_recent_exercise_ids_cache';
+const RECENT_CACHE_KEY = RECENT_EXERCISE_IDS_CACHE_KEY;
 /** Candidate ids kept beyond the 4 shown, so deleted exercises can be skipped. */
 const CANDIDATES = 12;
 const LOG_WINDOW = 60;
