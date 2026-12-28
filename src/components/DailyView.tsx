@@ -15,6 +15,7 @@ import ExerciseFormSheet from './ExerciseFormSheet';
 import ShowFormButton from './ShowFormButton';
 import { canShowForm } from '../lib/exercise3d/catalogMap';
 import { useExerciseData } from '../lib/exercise3d/useExerciseData';
+import { palette } from '../lib/palette';
 import PlateCalculator from './PlateCalculator';
 import Card from './ui/Card';
 import MicroLabel from './ui/MicroLabel';
@@ -715,7 +716,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
             <h1 className="font-display font-bold italic text-[26px] leading-tight uppercase truncate text-white group-hover:text-accent-light transition pr-1 tracking-tight">
               {isAdHocRest ? 'Rest Day' : (currentRoutine ? currentRoutine.name : 'No Plan')}
             </h1>
-            <svg width="16" height="16" viewBox="0 0 24 24" className={`flex-shrink-0 transition-transform ${showRoutineSelector ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" fill="none" stroke="#52525b" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"></path></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" className={`flex-shrink-0 transition-transform ${showRoutineSelector ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" fill="none" stroke={palette.textFaint} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"></path></svg>
           </div>
 
           {showRoutineSelector && (

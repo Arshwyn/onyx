@@ -3,6 +3,7 @@ import SegmentedToggle from './ui/SegmentedToggle';
 import { getGeneratedEntry } from '../lib/exercise3d/catalogMap';
 import { CATALOG_SUBSET, type CatalogEntry } from '../lib/exercise3d/catalogSubset';
 import { ExercisePlayer, type Sex } from '../lib/exercise3d/player';
+import { palette } from '../lib/palette';
 
 const SEX_KEY = 'onyx_form_sex';
 const SPEEDS = [0.25, 0.5, 1];
@@ -218,8 +219,8 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
             <div className="mb-3">
               <SegmentedToggle
                 options={[
-                  { value: 'good', label: 'Correct form', activeColor: '#4ade80' },
-                  { value: 'wrong', label: 'Common mistake', activeColor: '#f87171' },
+                  { value: 'good', label: 'Correct form', activeColor: palette.success },
+                  { value: 'wrong', label: 'Common mistake', activeColor: palette.danger },
                 ]}
                 value={view}
                 onChange={handleView}

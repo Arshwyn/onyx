@@ -1,4 +1,5 @@
 import confetti from 'canvas-confetti';
+import { confettiColors } from './palette';
 
 /** Fire the personal-record confetti unless the user turned it off or asked the OS for reduced motion. */
 export function fireMaxConfetti(): void {
@@ -8,6 +9,6 @@ export function fireMaxConfetti(): void {
     particleCount: 150,
     spread: 70,
     origin: { y: 0.6 },
-    colors: ['#22c55e', '#ffffff', '#fbbf24'],
+    colors: confettiColors,
   });
 }
