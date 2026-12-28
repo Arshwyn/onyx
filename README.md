@@ -53,7 +53,7 @@ This repo does not ship the base schema; you create it in your own Supabase proj
      | `user_settings` | SELECT, INSERT, UPDATE (upsert) |
      | `daily_overrides` | SELECT, INSERT, UPDATE (upsert), DELETE |
      | `global_exercises` | SELECT (policy only, read-only) |
-     | `exercise_merges` (migration B) | SELECT, INSERT, UPDATE of `undone_at` only |
+     | `exercise_merges` (migration B) | SELECT, UPDATE of `undone_at` only (INSERT too until `202612310001`) |
 
      Migration B also grants UPDATE on the single column `custom_exercises.library_id` (with an owner-scoped UPDATE policy), the only widening of the privileges above. It first revokes any table-wide UPDATE on `custom_exercises` from `authenticated` and `anon` (the app and onyx-mcp never update custom exercises, and the revoke keeps the owner policy from making every column editable), records whether one existed in `onyx_backup.custom_exercises_grants_pre_merge`, and asserts afterwards that `library_id` is the only updatable column. The rollback restores a recorded table-wide grant.
 
@@ -75,7 +75,7 @@ Do them in this order:
 1. **Back up the database** (the Supabase dashboard backup, or `pg_dump`). Each migration also copies the table it alters into the `onyx_backup` schema (not exposed by the API), keeping the first copy if you run it again.
 2. **Optional dry run of A**: change the last `commit;` of `supabase/migrations/202612280000_master_exercise_list.sql` to `rollback;`, run it, read the notices (which `ex_*` rows matched which library exercise, and which stayed as they are) and restore `commit;`.
 3. **Apply A**, `202612280000_master_exercise_list.sql`: adds `library_id` (unique), `equipment`, `muscle_group` and `aliases` to `global_exercises`; sets `library_id` on `ex_*` rows whose normalised name equals the name or an alias of exactly one library exercise (the row keeps its id and name; the library name and aliases are stored as its aliases); inserts the other library exercises as `lib_<library-id>` rows. The file ends with assertions (every old row unchanged, exactly 680 rows with a `library_id`, no duplicates) that abort the transaction if they fail, and checks to run afterwards. The seed rows are generated (`node tools/generate-exercise-catalog.mjs --migration` rewrites the file from the committed catalog; a test keeps them equal), about 105 kB in one file. The aliases on the seeded rows are the generated spelling variants plus the synonyms in `src/lib/exercise3d/exercise-overrides.json`, so Review matches also proposes common near-miss names (for example a plural, or a missing "Dumbbell" prefix) for the exercise they point at. To propose more matches, add synonyms there and regenerate both files while migration A is still unapplied; once it has been applied, ship a follow-up migration that updates `aliases` instead (editing an applied migration changes nothing). A synonym that is the name of, or an alias of, a different library exercise makes the generator fail, and the claim rule above is unchanged: adding a synonym must not make a second `ex_*` row compete for the same library exercise.
-4. **Apply B**, `202612280001_exercise_merges.sql`: adds `custom_exercises.library_id`, the `exercise_merges` ledger (owner-only RLS) and the `merge_custom_exercise` / `unmerge_custom_exercise` functions (`SECURITY INVOKER`, fixed `search_path`, `EXECUTE` for `authenticated` only). It checks the column types it relies on first (`workout_logs.exercise_id` text, `routines.exercises` jsonb) and stops if they differ.
+4. **Apply B**, `202612280001_exercise_merges.sql`: adds `custom_exercises.library_id`, the `exercise_merges` ledger (owner-only RLS) and the `merge_custom_exercise` / `unmerge_custom_exercise` functions (`SECURITY INVOKER` here, hardened later by `202612310001`; fixed `search_path`, `EXECUTE` for `authenticated` only). It checks the column types it relies on first (`workout_logs.exercise_id` text, `routines.exercises` jsonb) and stops if they differ.
 5. **Apply C**, `202612290000_retire_default_exercises.sql` (after A and B; see "Retiring the built-in defaults (C)" below).
 6. **Deploy the app image.** Before the first merge, run `supabase/ops/backup_before_merge.sql` (copies logs, routines and custom exercises to `onyx_backup`); the app also makes you download a JSON backup of the affected rows before it applies anything.
 
@@ -87,9 +87,26 @@ Rollback of A and B: `supabase/rollbacks/202612280001_exercise_merges.down.sql` 
 
 ##### Unmerge by position
 
-`supabase/migrations/202612300000_unmerge_by_position.sql` (run after B, by the project owner, in the Supabase SQL editor like the others) replaces the two merge functions so undo restores the routine entry the merge changed, even if the same library exercise was added to that routine afterwards. Merge records each entry's position and other fields (sets, reps) in `exercise_merges.routine_changes`; undo picks the entry with the same other fields, then the closest position. Two entries that are identical in every field cannot be told apart, and the order chosen between them may differ from the original.
+`supabase/migrations/202612300000_unmerge_by_position.sql` (run after B, by the project owner, in the Supabase SQL editor like the others) replaces the two merge functions so undo restores the routine entry the merge changed, even if the same library exercise was added to that routine afterwards. Merge records each entry's position and other fields (sets, reps) in `exercise_merges.routine_changes`; undo picks the entry with the same other fields, then the closest position. `202612310001_harden_exercise_merges.sql` (below) adds a per-entry mark that is tried first.
 
 It changes only the two functions (no tables, policies, grants or data), ends with assertions that abort the transaction on failure, and is safe to run again. Deploy order with the app image does not matter. Merges recorded before it has run carry no positions and are undone as before (the first matching entries). Running B again would bring the old functions back, so run this file again afterwards. Rollback: `supabase/rollbacks/202612300000_unmerge_by_position.down.sql`.
+
+##### Merge hardening and entry marks
+
+`supabase/migrations/202612310001_harden_exercise_merges.sql` (run after `202612300000`, by the project owner):
+
+- `merge_custom_exercise` becomes `SECURITY DEFINER` with an empty `search_path`, and `authenticated` loses INSERT on `exercise_merges` (grant and policy), so only a merge writes the ledger. The function takes the user from `auth.uid()` and filters every statement to that user's rows. `unmerge_custom_exercise` stays `SECURITY INVOKER`.
+- A merge puts a `mergeMark` on each routine entry it re-points and undo restores the marked entry, so entries added beside it and edits to its sets or reps no longer matter. The app keeps the mark when it saves a routine.
+
+Known limits, where undo falls back to matching by fields and position and can pick another entry holding the same library exercise: entries stored as a bare id (no mark); a routine since rewritten without the mark (an older app build, or another client such as an assistant tool); merges recorded before this file.
+
+It changes no rows and is safe to run again. Running B or `202612300000` again brings back earlier functions, so run this file after either. Back up the database first; deploy order with the app image does not matter. Rollback: `supabase/rollbacks/202612310001_harden_exercise_merges.down.sql`.
+
+```sql
+select proname, prosecdef, proconfig from pg_proc
+ where proname in ('merge_custom_exercise', 'unmerge_custom_exercise') and pronamespace = 'public'::regnamespace;  -- merge true, unmerge false
+select has_table_privilege('authenticated', 'public.exercise_merges', 'INSERT');  -- false
+```
 
 ##### Retiring the built-in defaults (C)
 
@@ -231,7 +248,7 @@ where a.attrelid = 'public.custom_exercises'::regclass and a.attnum > 0 and not 
   and has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE');
 select has_table_privilege('authenticated', 'public.custom_exercises', 'UPDATE');
 
--- the ledger has RLS and no anon access; the merge functions are SECURITY INVOKER (prosecdef = false)
+-- the ledger has RLS and no anon access; before 202612310001 both merge functions are SECURITY INVOKER (prosecdef = false)
 select relname, relrowsecurity from pg_class where relname = 'exercise_merges';
 select proname, prosecdef, proconfig from pg_proc
 where proname in ('merge_custom_exercise', 'unmerge_custom_exercise') and pronamespace = 'public'::regnamespace;

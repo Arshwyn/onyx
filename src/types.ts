@@ -27,6 +27,7 @@ export interface RoutineExerciseTarget {
   sets?: string | number;
   reps?: string | number;   // bottom of the range when repMax is set
   repMax?: string | number; // top of the range -- omit for a fixed (non-ranged) target
+  mergeMark?: string; // set by merge_custom_exercise; keep it when saving so undo finds the entry
 }
 
 export interface CardioTemplate {
