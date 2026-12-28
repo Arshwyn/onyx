@@ -428,7 +428,7 @@ describe('SettingsView profile sheet', () => {
     await user.type(emailInput, 'new@example.com');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    const confirmDialog = (await screen.findByText('Change Email?')).closest('.rounded-xl') as HTMLElement;
+    const confirmDialog = (await screen.findByText('Change Email?')).closest('.rounded-card') as HTMLElement;
     expect(updateUser).not.toHaveBeenCalled();
 
     // Cancel backs out entirely -- no update fired. Scoped to the confirm
