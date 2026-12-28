@@ -925,7 +925,17 @@ describe('DailyView Show form button', () => {
     expect(addLog).not.toHaveBeenCalled();
   });
 
-  it('does not expand or collapse a completed card when tapped', async () => {
+  it('does not log, skip or collapse a pending card when the button is tapped', async () => {
+    render(<DailyView />);
+    await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
+    const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
+    fireEvent.click(within(benchCard).getByRole('button', { name: 'Show form for Bench Press' }));
+    expect(screen.getByTestId('form-sheet')).toBeInTheDocument();
+    expect(addLog).not.toHaveBeenCalled();
+    expect(within(benchCard).getByText('Complete Exercise')).toBeInTheDocument();
+  });
+
+  it('hides the button on a completed exercise', async () => {
     getDailyViewBundle.mockResolvedValue({
       ...emptyBundle,
       logs: [{ id: 'log1', exercise_id: '1', date: '2026-01-01', sets: [{ weight: 200, reps: 5 }] }],
@@ -933,8 +943,38 @@ describe('DailyView Show form button', () => {
     render(<DailyView />);
     await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
     const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
-    fireEvent.click(within(benchCard).getByRole('button', { name: 'Show form for Bench Press' }));
-    expect(screen.getByTestId('form-sheet')).toBeInTheDocument();
-    expect(within(benchCard).queryByText('Reopen')).not.toBeInTheDocument();
+    expect(within(benchCard).getByText('DONE')).toBeInTheDocument();
+    expect(within(benchCard).queryByRole('button', { name: /^Show form for / })).not.toBeInTheDocument();
+  });
+
+  it('hides the button on a skipped exercise', async () => {
+    getDailyViewBundle.mockResolvedValue({
+      ...emptyBundle,
+      logs: [{ id: 'log1', exercise_id: '1', date: '2026-01-01', sets: [{ isSkipped: true }] }],
+    });
+    render(<DailyView />);
+    await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
+    const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
+    fireEvent.click(within(benchCard).getByText('Bench Press'));
+    expect(await within(benchCard).findByText('Un-Skip')).toBeInTheDocument();
+    expect(within(benchCard).queryByRole('button', { name: /^Show form for / })).not.toBeInTheDocument();
+  });
+
+  it('shows the button again when a completed card is reopened', async () => {
+    setOnline(false);
+    getDailyViewBundle.mockResolvedValue({
+      ...emptyBundle,
+      logs: [{ id: 'log1', exercise_id: '1', date: '2026-01-01', sets: [{ weight: 200, reps: 5 }] }],
+    });
+    deleteLog.mockResolvedValue(undefined);
+    render(<DailyView />);
+    await waitFor(() => expect(screen.getByText('Bench Press')).toBeInTheDocument());
+    const benchCard = screen.getByText('Bench Press').closest('.border') as HTMLElement;
+    expect(within(benchCard).queryByRole('button', { name: /^Show form for / })).not.toBeInTheDocument();
+    fireEvent.click(within(benchCard).getByText('Bench Press'));
+    fireEvent.click(within(benchCard).getByText('Reopen'));
+    fireEvent.click(await screen.findByText('Confirm'));
+    await waitFor(() => expect(within(benchCard).queryByText('DONE')).not.toBeInTheDocument());
+    expect(within(benchCard).getByRole('button', { name: 'Show form for Bench Press' })).toBeInTheDocument();
   });
 });
