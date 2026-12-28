@@ -322,6 +322,7 @@ IMAGE_TAG=$(git rev-parse --short HEAD) docker compose up -d --build
 
 - `Strict-Transport-Security: max-age=15552000` (180 days). There is deliberately no `includeSubDomains` (this origin does not control sibling hostnames) and no `preload` (hard to undo); raise the max-age only after a clean period.
 - `Content-Security-Policy` (enforcing): `default-src 'self'`, `script-src 'self'` (no inline script, no `eval`), styles and fonts from this origin only, `worker-src 'self' blob:` (the confetti worker), `object-src 'none'`, `frame-ancestors 'none'`.
+- `img-src` is `'self'` only, so `data:` images are blocked on purpose. Supabase MFA enrolment draws its QR code as a `data:` SVG: add `data:` to `img-src` if MFA is ever added.
 - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
 - `Permissions-Policy` denying accelerometer, camera, geolocation, gyroscope, magnetometer, microphone, payment and USB.
 
