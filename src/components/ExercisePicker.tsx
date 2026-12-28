@@ -11,6 +11,7 @@ import { normalizeExerciseName } from '../lib/exercise3d/catalogIndex';
 import { isCustomExerciseId } from '../lib/exerciseIds';
 import {
   PICKER_PAGE_SIZE,
+  RECENT_COUNT,
   buildIndex,
   facetOptions,
   filterExercises,
@@ -127,7 +128,7 @@ function PickerBody({ exercises, excludeIds, onSelect, onCreate, onShowForm }: P
   const filterCount = (muscle ? 1 : 0) + equipment.length + (mine ? 1 : 0);
   const idle = !normalizeExerciseName(deferredQuery) && filterCount === 0;
   const poolIds = useMemo(() => new Set(pool.map((e) => String(e.id))), [pool]);
-  const recents = idle ? extras.recents.filter((e) => poolIds.has(String(e.id))) : [];
+  const recents = idle ? extras.recents.filter((e) => poolIds.has(String(e.id))).slice(0, RECENT_COUNT) : [];
   const shown = results.slice(0, limit);
   const taken = useMemo(
     () => nameTaken(trimmed, exercises, [...extras.mergedFrom.values()].flat()),
