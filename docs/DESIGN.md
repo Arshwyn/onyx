@@ -69,7 +69,7 @@ Status badges (`StatusBadge`) take their colours from the palette: done `#4ade80
 
 ## Typography
 
-Fonts are loaded from Google Fonts in `index.html`.
+Fonts are self-hosted: `src/fonts.ts` imports the `@fontsource` files (Latin and Latin Extended, weights 500 to 700), which are served from the app origin and precached for offline use. No third-party font host is used.
 
 - Space Grotesk (`font-display`, weights 500, 600, 700): headings and sheet titles, typically bold, italic and uppercase (page titles use `font-display font-bold italic text-2xl uppercase`; the Today title uses 26px; bottom sheet titles use `font-bold text-base uppercase italic`). Non-mono chips also use it.
 - JetBrains Mono (`font-mono`, weights 500, 600, 700): numbers, weights, the rest timer, date pill, mono chips and plate lists.
