@@ -103,7 +103,7 @@ export default function BottomSheet({ isOpen, onClose, title, children, scrollab
   const titleLayout = fullHeight ? 'px-4 pt-3.5 pb-1.5' : 'mb-4';
 
   return (
-    <div className={`fixed inset-0 bg-black/70 z-[55] flex ${backdropLayout}`} onClick={onClose}>
+    <div className={`fixed inset-0 bg-bg/70 z-[55] flex ${backdropLayout}`} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

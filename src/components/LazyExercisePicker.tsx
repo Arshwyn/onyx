@@ -32,7 +32,7 @@ export function PickerField({ onOpen, label = 'Search exercises…', className =
       onPointerEnter={() => void loadPicker()}
       onFocus={() => void loadPicker()}
       aria-haspopup="dialog"
-      className={`w-full min-h-[44px] bg-black border border-border-pill rounded-lg px-3 text-left text-text-muted text-[13px] hover:border-accent transition ${className}`}
+      className={`w-full min-h-[44px] bg-bg border border-border-pill rounded-lg px-3 text-left text-text-muted text-[13px] hover:border-accent transition ${className}`}
     >
       {label}
     </button>

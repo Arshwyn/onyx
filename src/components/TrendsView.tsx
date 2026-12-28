@@ -317,9 +317,9 @@ export default function TrendsView() {
 
           <div className="flex-1 relative h-[130px]">
             <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">
-              <div className="border-t border-white/[0.06]"></div>
-              <div className="border-t border-white/[0.06]"></div>
-              <div className="border-t border-white/[0.06]"></div>
+              <div className="border-t border-text-primary/[0.06]"></div>
+              <div className="border-t border-text-primary/[0.06]"></div>
+              <div className="border-t border-text-primary/[0.06]"></div>
             </div>
 
             <svg viewBox="0 0 100 50" preserveAspectRatio="none" className="w-full h-full overflow-visible">

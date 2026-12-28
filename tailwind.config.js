@@ -20,6 +20,7 @@ export default {
         'timer-panel': 'rgba(17,17,20,0.96)',
         // Stock values with no design role of their own; named only so the
         // components that used the stock classes render unchanged.
+        button: '#ffffff',
         'button-text': '#d4d4d8',
         'button-hover': '#e5e7eb',
         'banner-bg': '#78350f',
