@@ -327,14 +327,23 @@ function writeJson(outRoot, name, value) {
   renameSync(tmp, join(outRoot, name))
 }
 
+/** `previous`: the version active before this one; `since`: retirement times. */
+function readRetired(outRoot) {
+  const record = readJson(join(outRoot, RETIRED_FILE))
+  return { previous: record?.previous ?? null, since: record?.since ?? {} }
+}
+
 /** Writes index.json through a temp file so it is never half written. */
 export function writeIndex(outRoot, index, { now = Date.now() } = {}) {
   const previous = readJson(join(outRoot, 'index.json'))?.base
-  const retired = readJson(join(outRoot, RETIRED_FILE)) ?? {}
-  if (previous && previous !== index.base) retired[previous] = now
-  delete retired[index.base]
+  const record = readRetired(outRoot)
+  if (previous && previous !== index.base) {
+    record.previous = previous
+    record.since[previous] = now
+  }
+  delete record.since[index.base]
   // Recorded first: a failure in between only keeps a folder longer.
-  writeJson(outRoot, RETIRED_FILE, retired)
+  writeJson(outRoot, RETIRED_FILE, record)
   writeJson(outRoot, 'index.json', index)
 }
 
@@ -368,10 +377,7 @@ export async function installArchive(readable, { manifest, outRoot }) {
  * just before it always stay.
  */
 export function pruneOthers(outRoot, keep, { now = Date.now() } = {}) {
-  const retired = readJson(join(outRoot, RETIRED_FILE)) ?? {}
-  const previous = Object.keys(retired)
-    .filter((name) => name !== keep)
-    .sort((a, b) => retired[b] - retired[a])[0]
+  const record = readRetired(outRoot)
   const removed = []
   for (const name of readdirSync(outRoot)) {
     if (name === keep || name === 'index.json') continue
@@ -379,14 +385,14 @@ export function pruneOthers(outRoot, keep, { now = Date.now() } = {}) {
     if (!statSync(full).isDirectory()) continue
     if (/^[0-9a-f]{12}$/.test(name)) {
       // A folder with no record (installed by an older tool) starts its delay now.
-      retired[name] ??= now
-      if (name === previous || now - retired[name] < PRUNE_DELAY_MS) continue
-      delete retired[name]
+      record.since[name] ??= now
+      if (name === record.previous || now - record.since[name] < PRUNE_DELAY_MS) continue
+      delete record.since[name]
     } else if (!name.startsWith('.staging-') && !name.startsWith('.old-')) continue
     rmSync(full, { recursive: true, force: true })
     removed.push(name)
   }
-  writeJson(outRoot, RETIRED_FILE, retired)
+  writeJson(outRoot, RETIRED_FILE, record)
   return removed
 }
 
