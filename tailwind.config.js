@@ -7,7 +7,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Onyx redesign design tokens -- see Onyx_app_redesign_concepts.zip's README.md
+        // Onyx design tokens
         bg: '#000000',
         surface: '#111114',
         'surface-alt': '#0d0d0f',
