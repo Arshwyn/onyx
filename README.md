@@ -54,7 +54,7 @@ This repo does not ship the base schema; you create it in your own Supabase proj
      | `global_exercises` | SELECT (policy only, read-only) |
      | `exercise_merges` (migration B) | SELECT, INSERT, UPDATE of `undone_at` only |
 
-     Migration B also grants UPDATE on the single column `custom_exercises.library_id` (with an owner-scoped UPDATE policy), which is the only widening of the privileges above.
+     Migration B also grants UPDATE on the single column `custom_exercises.library_id` (with an owner-scoped UPDATE policy), the only widening of the privileges above. It first revokes any table-wide UPDATE on `custom_exercises` from `authenticated` and `anon` (the app and onyx-mcp never update custom exercises, and the revoke keeps the owner policy from making every column editable), records whether one existed in `onyx_backup.custom_exercises_grants_pre_merge`, and asserts afterwards that `library_id` is the only updatable column. The rollback restores a recorded table-wide grant.
 
    - The `anon` role has no grants on user tables. Revoke the default anon grants, and set default privileges so tables created later do not grant `anon`.
 3. **Unique constraints** the upserts rely on: `user_settings` on `user_id`, and `daily_overrides` on `(user_id, date)`.
@@ -169,6 +169,12 @@ from public.global_exercises;
 -- global_exercises is still read-only for users (expect false) and the new column is readable (expect true)
 select has_table_privilege('authenticated', 'public.global_exercises', 'INSERT') as can_write,
        has_column_privilege('authenticated', 'public.global_exercises', 'library_id', 'SELECT') as can_read_library_id;
+
+-- UPDATE on custom_exercises is the library_id column only (expect one row, library_id; and false)
+select a.attname from pg_attribute a
+where a.attrelid = 'public.custom_exercises'::regclass and a.attnum > 0 and not a.attisdropped
+  and has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE');
+select has_table_privilege('authenticated', 'public.custom_exercises', 'UPDATE');
 
 -- the ledger has RLS and no anon access; the merge functions are SECURITY INVOKER (prosecdef = false)
 select relname, relrowsecurity from pg_class where relname = 'exercise_merges';

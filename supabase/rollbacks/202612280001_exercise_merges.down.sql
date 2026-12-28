@@ -43,4 +43,18 @@ drop policy if exists custom_exercises_update_own on public.custom_exercises;
 revoke update (library_id) on public.custom_exercises from authenticated;
 alter table public.custom_exercises drop column if exists library_id;
 
+-- Restore a table-wide UPDATE grant if migration B found and removed one.
+do $$
+begin
+  if to_regclass('onyx_backup.custom_exercises_grants_pre_merge') is not null then
+    if exists (select 1 from onyx_backup.custom_exercises_grants_pre_merge where role_name = 'authenticated' and had_table_update) then
+      grant update on public.custom_exercises to authenticated;
+    end if;
+    if exists (select 1 from onyx_backup.custom_exercises_grants_pre_merge where role_name = 'anon' and had_table_update) then
+      grant update on public.custom_exercises to anon;
+    end if;
+  end if;
+end
+$$;
+
 commit;

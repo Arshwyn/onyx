@@ -22,9 +22,13 @@
 --     (that would create a duplicate). They are reported in the result and the
 --     custom exercise then stays visible so nothing is hidden with history left.
 --
--- Privileges: this adds UPDATE on the single column custom_exercises.library_id
--- (plus an owner-scoped UPDATE policy) because the merge sets it; it is the only
--- widening of existing grants. exercise_merges is new, with owner-only RLS.
+-- Privileges: the merge sets custom_exercises.library_id, so this grants UPDATE on
+-- that single column (plus an owner-scoped UPDATE policy). To make sure that is
+-- all authenticated can update, it first revokes any table-wide UPDATE the project
+-- may carry from default grants (the app and onyx-mcp never update custom
+-- exercises; they only select, insert and delete). Whether such a grant existed
+-- is recorded in onyx_backup.custom_exercises_grants_pre_merge so the rollback can
+-- restore it. exercise_merges is new, with owner-only RLS.
 --
 -- Run migration A first, then this file, both before deploying the app image.
 -- Take a database backup first; this file also copies custom_exercises to the
@@ -77,6 +81,19 @@ revoke all on table onyx_backup.custom_exercises_pre_merge from public, anon, au
 -- 2. custom_exercises.library_id, writable by its owner (this column only).
 alter table public.custom_exercises add column if not exists library_id text;
 
+-- Record the table-level UPDATE state before changing it (first record is kept).
+create table if not exists onyx_backup.custom_exercises_grants_pre_merge (
+  role_name text primary key,
+  had_table_update boolean not null
+);
+alter table onyx_backup.custom_exercises_grants_pre_merge enable row level security;
+revoke all on table onyx_backup.custom_exercises_grants_pre_merge from public, anon, authenticated;
+insert into onyx_backup.custom_exercises_grants_pre_merge (role_name, had_table_update)
+values ('authenticated', has_table_privilege('authenticated', 'public.custom_exercises', 'UPDATE')),
+       ('anon', has_table_privilege('anon', 'public.custom_exercises', 'UPDATE'))
+on conflict (role_name) do nothing;
+
+revoke update on public.custom_exercises from public, anon, authenticated;
 grant update (library_id) on public.custom_exercises to authenticated;
 
 do $$
@@ -389,6 +406,23 @@ begin
      or has_table_privilege('anon', 'public.exercise_merges', 'SELECT') then
     raise exception 'anon must not reach the merge objects';
   end if;
+  -- UPDATE on custom_exercises is the one library_id column and nothing else.
+  if has_table_privilege('authenticated', 'public.custom_exercises', 'UPDATE')
+     or has_table_privilege('anon', 'public.custom_exercises', 'UPDATE') then
+    raise exception 'a table-wide UPDATE on custom_exercises is still granted';
+  end if;
+  if not has_column_privilege('authenticated', 'public.custom_exercises', 'library_id', 'UPDATE') then
+    raise exception 'authenticated cannot update custom_exercises.library_id';
+  end if;
+  if exists (
+    select 1 from pg_attribute a
+    where a.attrelid = 'public.custom_exercises'::regclass and a.attnum > 0 and not a.attisdropped
+      and a.attname <> 'library_id'
+      and (has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE')
+           or has_column_privilege('anon', a.attrelid, a.attnum, 'UPDATE'))
+  ) then
+    raise exception 'another custom_exercises column is updatable';
+  end if;
   if (select count(*) from onyx_backup.custom_exercises_pre_merge) > (select count(*) from public.custom_exercises) then
     raise exception 'custom_exercises lost rows';
   end if;
@@ -403,5 +437,8 @@ commit;
 --   select proname, prosecdef, proconfig from pg_proc
 --     where proname in ('merge_custom_exercise', 'unmerge_custom_exercise');                    -- prosecdef false, search_path set
 --   select has_function_privilege('anon', 'public.merge_custom_exercise(text, text)', 'EXECUTE'); -- false
+--   select a.attname from pg_attribute a where a.attrelid = 'public.custom_exercises'::regclass
+--     and a.attnum > 0 and not a.attisdropped and has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE'); -- only library_id
+--   select has_table_privilege('authenticated', 'public.custom_exercises', 'UPDATE');           -- false
 --   select count(*) from public.exercise_merges;                                                  -- 0 until the first merge
 --   select count(*) from public.custom_exercises where library_id is not null;                    -- 0 until the first merge
