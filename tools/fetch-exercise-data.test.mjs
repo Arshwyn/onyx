@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  PRUNE_DELAY_MS,
   TarReader,
   buildDataIndex,
   clipIds,
@@ -15,9 +16,12 @@ import {
   pruneOthers,
   serializeManifest,
   verifyDir,
+  writeIndex,
 } from './exercise-data-lib.mjs'
 import { archiveUrl, loadPinAndManifest, run } from './fetch-exercise-data.mjs'
 
+// Dot files are never served.
+const served = (folder) => readdirSync(folder).filter((n) => !n.startsWith('.')).sort()
 const sha = (buf) => createHash('sha256').update(buf).digest('hex')
 
 function tarHeader(name, size, type = '0', prefix = '') {
@@ -176,7 +180,7 @@ describe('installArchive', () => {
     expect(existsSync(join(out, 'aaaaaaaaaaaa', 'catalog.json'))).toBe(false)
     expect(readFileSync(join(out, 'aaaaaaaaaaaa', 'LICENSE-talktofit-3d-exercises.txt'), 'utf8')).toBe('MIT text')
     expect(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')).ids).toEqual(['squat'])
-    expect(readdirSync(out).sort()).toEqual(['aaaaaaaaaaaa', 'index.json'])
+    expect(served(out)).toEqual(['aaaaaaaaaaaa', 'index.json'])
     expect(verifyDir(join(out, 'aaaaaaaaaaaa'), manifest)).toEqual([])
   })
 
@@ -195,7 +199,7 @@ describe('installArchive', () => {
     const bad = makeTar({ ...ARCHIVE_FILES, 'data/skins/male.jpg': 'changed' })
     await expect(installArchive(chunks(bad, 4096), { manifest: second, outRoot: out })).rejects.toThrow()
     expect(readFileSync(join(out, 'index.json'), 'utf8')).toBe(before)
-    expect(readdirSync(out).sort()).toEqual(['aaaaaaaaaaaa', 'index.json'])
+    expect(served(out)).toEqual(['aaaaaaaaaaaa', 'index.json'])
   })
 
   it('fails when a manifest file is missing from the archive', async () => {
@@ -239,11 +243,35 @@ describe('verifyDir and prune', () => {
     expect(verifyDir(v, manifest, { quick: true })).toEqual(['missing: skins/male.jpg'])
   })
 
-  it('prunes other version folders and staging leftovers only', () => {
-    for (const d of ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', '.staging-cccccccccccc', 'unrelated']) mkdirSync(join(dir, d))
+  const DAY = 24 * 60 * 60 * 1000
+  const index = (commit) => ({ version: 1, commit: commit.repeat(40), base: commit.repeat(12), ids: [] })
+  const version = (name) => mkdirSync(join(dir, name.repeat(12)))
+
+  it('prunes long-retired versions and staging leftovers only', () => {
+    for (const d of ['a', 'b', 'c']) version(d)
+    for (const d of ['.staging-cccccccccccc', '.old-cccccccccccc', 'unrelated']) mkdirSync(join(dir, d))
+    writeIndex(dir, index('a'), { now: 0 })
+    writeIndex(dir, index('b'), { now: DAY })
+    writeIndex(dir, index('c'), { now: 2 * DAY })
+    const removed = pruneOthers(dir, 'c'.repeat(12), { now: 2 * DAY + PRUNE_DELAY_MS })
+    expect(removed.sort()).toEqual(['.old-cccccccccccc', '.staging-cccccccccccc', 'aaaaaaaaaaaa'])
+    // b was the version the previous index named, so it stays however old.
+    expect(readdirSync(dir).filter((n) => !n.startsWith('.')).sort()).toEqual(['bbbbbbbbbbbb', 'cccccccccccc', 'index.json', 'unrelated'])
+  })
+
+  it('keeps versions that stopped being active recently', () => {
+    for (const d of ['a', 'b', 'c']) version(d)
+    writeIndex(dir, index('a'), { now: 0 })
+    writeIndex(dir, index('b'), { now: DAY })
+    writeIndex(dir, index('c'), { now: 2 * DAY })
+    expect(pruneOthers(dir, 'c'.repeat(12), { now: 3 * DAY })).toEqual([])
+  })
+
+  it('starts the delay at the first prune for a folder with no record', () => {
+    for (const d of ['a', 'b']) version(d)
     writeFileSync(join(dir, 'index.json'), '{}')
-    expect(pruneOthers(dir, 'aaaaaaaaaaaa').sort()).toEqual(['.staging-cccccccccccc', 'bbbbbbbbbbbb'])
-    expect(readdirSync(dir).sort()).toEqual(['aaaaaaaaaaaa', 'index.json', 'unrelated'])
+    expect(pruneOthers(dir, 'b'.repeat(12), { now: DAY })).toEqual([])
+    expect(pruneOthers(dir, 'b'.repeat(12), { now: DAY + PRUNE_DELAY_MS })).toEqual(['aaaaaaaaaaaa'])
   })
 })
 
