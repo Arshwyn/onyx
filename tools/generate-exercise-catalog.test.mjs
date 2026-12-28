@@ -230,3 +230,82 @@ describe('master list migration (migration A)', () => {
     expect(renderMasterListMigration(catalog, overrides, head, tail)).toBe(renderMasterListMigration(catalog, overrides, head, tail))
   })
 })
+
+describe('retire default exercises migration (migration C)', () => {
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const sql = read('../supabase/migrations/202612290000_retire_default_exercises.sql')
+  const down = read('../supabase/rollbacks/202612290000_retire_default_exercises.down.sql')
+  const migrationA = read('../supabase/migrations/202612280000_master_exercise_list.sql')
+  const catalog = JSON.parse(read('../src/lib/exercise3d/catalog.generated.json'))
+  const overrides = JSON.parse(read('../src/lib/exercise3d/exercise-overrides.json'))
+  const code = (text) => text.replace(/^--.*$/gm, '')
+
+  const seedRows = (sql.match(/^ {2}\('lib_[^\n]*$/gm) ?? []).slice(0, 15)
+  const explicit = [...sql.matchAll(/^ {2}\('(ex_\d+)', '([^']+)', '([^']+)'\)[,;]$/gm)].map((m) => [m[1], m[2], m[3]])
+
+  it('embeds the 15 target rows exactly as the generator renders them from the committed catalog', () => {
+    const ids = seedRows.map((r) => /^ {2}\('lib_([^']+)'/.exec(r)[1])
+    expect(ids).toHaveLength(15)
+    const rendered = renderSeedSql({ ...catalog, exercises: catalog.exercises.filter((e) => ids.includes(e.id)) }, overrides, { target: '_retire_seed', onConflict: false })
+      .split('\n')
+      .filter((l) => l.startsWith('  (\'lib_'))
+    expect(rendered).toHaveLength(15)
+    expect(seedRows.map((r) => r.replace(/[,;]$/, ''))).toEqual(rendered.map((r) => r.replace(/[,;]$/, '')))
+  })
+
+  it('lists all 15 defaults; the eight short names are aliases of their targets (the back-fill rule)', async () => {
+    const { LEGACY_EXERCISE_IDS } = await import('../src/lib/legacyExerciseIds.ts')
+    expect(Object.fromEntries(explicit.map(([id, , lib]) => [id, `lib_${lib}`]))).toEqual(LEGACY_EXERCISE_IDS)
+    expect(explicit.filter(([id]) => ['ex_5', 'ex_6', 'ex_7', 'ex_10', 'ex_11', 'ex_13', 'ex_14', 'ex_15'].includes(id))).toEqual([
+      ['ex_5', 'Dumbbell Row', 'dumbbell-row-unilateral'],
+      ['ex_6', 'Lunges', 'dumbbell-alternating-forward-lunge'],
+      ['ex_7', 'Pull Up', 'pull-ups'],
+      ['ex_10', 'Bicep Curl', 'dumbbell-curl'],
+      ['ex_11', 'Tricep Extension', 'cable-rope-pushdown'],
+      ['ex_13', 'Leg Curl', 'seated-leg-curl'],
+      ['ex_14', 'Calf Raise', 'machine-seated-calf-raise'],
+      ['ex_15', 'Face Pull', 'cable-rope-face-pulls'],
+    ])
+    for (const [, name, id] of explicit) {
+      const e = catalog.exercises.find((x) => x.id === id)
+      expect(e, id).toBeDefined()
+      const n = normalizeName(name)
+      expect(normalizeName(e.name) === n || mergedAliases(e, overrides).includes(n), `${name} names ${id}`).toBe(true)
+      expect(migrationA).toContain(`'lib_${id}'`)
+    }
+  })
+
+  it('runs in one transaction that ends with the assertions and then commits', () => {
+    const body = code(sql)
+    expect(body.match(/^begin;$/gm)).toHaveLength(1)
+    expect(body.match(/^commit;$/gm)).toHaveLength(1)
+    expect(body.indexOf('an ex_* row is left in global_exercises')).toBeGreaterThan(0)
+    expect(body.indexOf('commit;')).toBeGreaterThan(body.indexOf('an ex_* row is left in global_exercises'))
+    expect(body).toMatch(/lock table public\.global_exercises, public\.workout_logs, public\.routines/)
+  })
+
+  it('backs up before it changes anything', () => {
+    const body = code(sql)
+    const backup = body.indexOf('create table if not exists onyx_backup.global_exercises_pre_retire')
+    for (const stmt of ['update public.workout_logs', 'update public.routines', 'update public.exercise_merges', 'delete from public.global_exercises', 'update public.global_exercises']) {
+      expect(body.indexOf(stmt), stmt).toBeGreaterThan(backup)
+    }
+  })
+
+  it('never touches user tables other than re-pointing exercise ids, and leaves grants and policies alone', () => {
+    const body = code(sql).replace(/'(?:[^']|'')*'/g, "''")
+    expect(body).not.toMatch(/\b(truncate|create policy|alter policy|disable row level security)\b/i)
+    expect(body).not.toMatch(/delete from public\.(workout_logs|routines|exercise_merges|custom_exercises)/i)
+    expect(body).not.toMatch(/\bgrant\b/i)
+  })
+
+  it('every target of the app compatibility table is one of the seeded library rows, and the rollback mirrors the tables', async () => {
+    const { LEGACY_EXERCISE_IDS } = await import('../src/lib/legacyExerciseIds.ts')
+    const seedIds = seedRows.map((r) => /^ {2}\('(lib_[^']+)'/.exec(r)[1])
+    expect(Object.values(LEGACY_EXERCISE_IDS).sort()).toEqual([...seedIds].sort())
+    for (const t of ['retired_exercise_ids', 'retire_log_changes', 'retire_routine_changes', 'retire_merge_changes', 'global_exercises_pre_retire']) {
+      expect(sql).toContain(`onyx_backup.${t}`)
+      expect(down).toContain(`onyx_backup.${t}`)
+    }
+  })
+})
