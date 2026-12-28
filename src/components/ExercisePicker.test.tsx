@@ -125,19 +125,28 @@ describe('ExercisePicker', () => {
 
     it('"My exercises" shows only custom exercises, with a Custom tag', async () => {
       renderPicker();
-      const mine = screen.getByRole('button', { name: 'My exercises' });
-      expect(mine).toHaveAttribute('aria-pressed', 'false');
+      const mine = screen.getByRole('switch', { name: 'My exercises' });
+      expect(mine).toHaveAttribute('aria-checked', 'false');
       await userEvent.click(mine);
-      expect(mine).toHaveAttribute('aria-pressed', 'true');
+      expect(mine).toHaveAttribute('aria-checked', 'true');
       expect(screen.getAllByRole('listitem')).toHaveLength(1);
       expect(screen.getByText('Custom')).toBeInTheDocument();
+    });
+
+    it('exposes one switch for "My exercises" and none nested inside it', () => {
+      renderPicker();
+      expect(screen.getAllByRole('switch')).toHaveLength(1);
+      const mine = screen.getByRole('switch', { name: 'My exercises' });
+      expect(mine.tagName).toBe('BUTTON');
+      expect(within(mine).queryByRole('switch')).not.toBeInTheDocument();
+      expect(mine).not.toHaveAttribute('aria-pressed');
     });
 
     it('has no chips or toggle when the list has no master-list data (before the migration)', () => {
       renderPicker({ exercises: [ex('ex_1', 'Bench Press'), ex('ex_2', 'Squat')] });
       expect(screen.queryByRole('group', { name: 'Muscle group' })).not.toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Equipment' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'My exercises' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('switch', { name: 'My exercises' })).not.toBeInTheDocument();
       expect(screen.getAllByRole('listitem')).toHaveLength(2);
     });
   });

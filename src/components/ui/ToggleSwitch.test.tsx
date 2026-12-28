@@ -21,4 +21,15 @@ describe('ToggleSwitch', () => {
     fireEvent.click(screen.getByRole('switch'));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('draws only the visual when decorative: no switch role, no click handling', () => {
+    const onClick = vi.fn();
+    const { container } = render(<ToggleSwitch on decorative onClick={onClick} />);
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    const track = container.firstElementChild as HTMLElement;
+    expect(track).not.toHaveAttribute('aria-checked');
+    expect(track).toHaveClass('bg-accent');
+    fireEvent.click(track);
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });
