@@ -77,6 +77,7 @@ export default function ExerciseFormPlayer({ libraryId, dataBase }: { libraryId:
         player.speed = c.speed;
         const mistake = mistakes.find((m) => m.id === c.mistakeId);
         if (c.view === 'wrong' && mistake) player.compare(mistake, true);
+        setPlaying(player.playing);
         setFrames(player.frames);
         setStatus('ready');
       } catch {
