@@ -863,6 +863,13 @@ describe('getMergeSupport', () => {
     expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 
+  it('retries after a network-style error result (no schema code)', async () => {
+    mockSupabase.from.mockImplementation(() => makeBuilder({ data: null, error: { message: 'TypeError: Failed to fetch' } }));
+    expect(await getMergeSupport()).toBe(false);
+    probe(null);
+    expect(await getMergeSupport()).toBe(true);
+  });
+
   it('remembers a positive answer', async () => {
     probe(null);
     await getMergeSupport();
