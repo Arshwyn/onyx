@@ -1,12 +1,12 @@
 # Third-party notices
 
-Onyx's 3D exercise form feature uses the following third-party material. All of it is MIT licensed.
+Onyx's 3D Exercise Guide feature uses the following third-party material. All of it is MIT licensed.
 
 | Component | Copyright | Where it is in this repo |
 |---|---|---|
 | [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises) (player source and exercise data), commit `bb23e63e` | Copyright (c) 2026 Mustafa Cihat Aykaş | Player: `src/lib/exercise3d/player/`. Data: `public/exercise-3d/v1/` (five lifts, baked in) and the full set in the hosted data volume, fetched at the pinned commit by `tools/fetch-exercise-data.mjs` (not stored in git). Licence copy: `public/exercise-3d/v1/LICENSE-talktofit-3d-exercises.txt` |
 | [gym3d](https://github.com/devteamdrew/gym3d) (gym machine and bench meshes), pinned upstream commit `6d4d3183` | Copyright (c) 2026 devteamdrew | `public/exercise-3d/v1/equipment/gym-*` and the same files in the hosted set. Its licence text ships with the files: `public/exercise-3d/v1/gym3d-LICENSE.txt` and `equipment/gym3d-LICENSE.txt` in the hosted folder |
-| [three.js](https://threejs.org) (`three`, used by the player, lazy-loaded) | Copyright (c) 2010-2026 three.js authors | npm dependency; bundled into the lazy 3D form chunk |
+| [three.js](https://threejs.org) (`three`, used by the player, lazy-loaded) | Copyright (c) 2010-2026 three.js authors | npm dependency; bundled into the lazy 3D Exercise Guide chunk |
 
 ## Provenance of the exercise data (summary from the upstream project)
 
