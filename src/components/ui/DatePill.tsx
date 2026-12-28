@@ -18,7 +18,7 @@ export default function DatePill({ value, onChange, accent = true, className = '
       type="date"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`bg-[#141416] border border-border-input rounded-pill pl-2.5 pr-1.5 py-1 ${accent ? 'text-accent-lighter' : 'text-white'} font-mono text-[11px] font-bold outline-none min-w-[122px] box-border [color-scheme:dark] ${className}`}
+      className={`bg-field border border-border-input rounded-pill pl-2.5 pr-1.5 py-1 ${accent ? 'text-accent-lighter' : 'text-white'} font-mono text-[11px] font-bold outline-none min-w-[122px] box-border [color-scheme:dark] ${className}`}
     />
   );
 }

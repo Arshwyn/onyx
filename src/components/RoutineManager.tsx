@@ -433,7 +433,7 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
           </div>
 
           <div className="flex gap-3 mt-5">
-              <button onClick={handleBackToList} className="flex-1 bg-[#141416] border border-border-input text-text-tertiary font-bold py-3 rounded-lg hover:text-white transition uppercase tracking-widest text-xs">Cancel</button>
+              <button onClick={handleBackToList} className="flex-1 bg-field border border-border-input text-text-tertiary font-bold py-3 rounded-lg hover:text-white transition uppercase tracking-widest text-xs">Cancel</button>
               <button onClick={handleSave} className="flex-[2] bg-accent-light text-black font-extrabold py-3 rounded-lg transition uppercase tracking-widest text-xs hover:bg-accent">Save</button>
           </div>
         </>

@@ -226,7 +226,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
               <button
                 onClick={downloadBackup}
                 disabled={!rows || selected.length === 0}
-                className="w-full min-h-[44px] bg-[#141416] border border-border-input text-text-secondary font-bold text-xs uppercase tracking-wide rounded-lg hover:bg-black/40 transition disabled:opacity-40"
+                className="w-full min-h-[44px] bg-field border border-border-input text-text-secondary font-bold text-xs uppercase tracking-wide rounded-lg hover:bg-black/40 transition disabled:opacity-40"
               >
                 {backedUp ? 'Backup downloaded' : '1. Download backup (JSON)'}
               </button>

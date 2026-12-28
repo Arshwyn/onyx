@@ -69,7 +69,7 @@ export default function RestTimer() {
       <div className="fixed right-3.5 bottom-[104px] z-40 animate-fade-in">
         <button
           onClick={() => setIsExpanded(true)}
-          className="w-12 h-12 rounded-pill bg-[#1a1a1e] border border-border-pill text-accent-light flex items-center justify-center cursor-pointer shadow-fab"
+          className="w-12 h-12 rounded-pill bg-control border border-border-pill text-accent-light flex items-center justify-center cursor-pointer shadow-fab"
         >
           {/* stroke="currentColor" inherits the button's text-accent-light class below,
               rather than duplicating that token's hex value here. */}
@@ -108,7 +108,7 @@ export default function RestTimer() {
                 <button
                     key={idx}
                     onClick={() => addTime(inc)}
-                    className="bg-[#141416] border border-border-input text-white font-bold py-2 px-3.5 rounded-lg text-[11px] cursor-pointer"
+                    className="bg-field border border-border-input text-white font-bold py-2 px-3.5 rounded-lg text-[11px] cursor-pointer"
                 >
                     +{inc >= 60 ? `${Math.floor(inc/60)}:${(inc%60).toString().padStart(2,'0')}` : `${inc}s`}
                 </button>
