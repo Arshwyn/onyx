@@ -30,9 +30,12 @@ const ROWS = {
     { id: 2, date: '2026-01-03', exercise_id: '10', sets: [] },
     { id: 3, date: '2026-01-03', exercise_id: 'ex_1', sets: [] },
   ],
-  routines: [{ id: 'r1', days: [], name: 'Push', exercises: [{ id: 10 }] }],
+  routines: [
+    { id: 'r1', days: [], name: 'Push', exercises: [{ id: 10 }] },
+    { id: 'r2', days: [], name: 'Pull', exercises: [{ id: 10 }, { id: 'ex_1' }] },
+  ],
 };
-const REPORT = { merge_id: 1, repointed_logs: 1, repointed_routines: 1, skipped_logs: [2], skipped_routines: [], hidden: false };
+const REPORT = { merge_id: 1, repointed_logs: 1, repointed_routines: 1, skipped_routines: ['r2'], hidden: false };
 
 const getExercises = vi.mocked(dm.getExercises);
 const getMerges = vi.mocked(dm.getMerges);
@@ -66,14 +69,14 @@ describe('MergeReviewSheet', () => {
     // "Curl" matches two library exercises and "Odd Machine Thing" none: both stay separate.
     expect(screen.queryByLabelText(/Merge Curl into/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Merge Odd Machine Thing/)).not.toBeInTheDocument();
-    expect(await screen.findByText(/1 log, 1 routine move; 1 stay/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 logs, 1 routine move; 1 routine stays \(already contain the library exercise\)/)).toBeInTheDocument();
   });
 
   it('applies nothing until the backup is downloaded and Apply is tapped', async () => {
     const user = userEvent.setup();
     render(<MergeReviewSheet onClose={() => {}} />);
     await screen.findByLabelText('Merge Barbell Bench Press into Bench Press');
-    await screen.findByText(/1 log, 1 routine/);
+    await screen.findByText(/2 logs, 1 routine/);
 
     const apply = screen.getByRole('button', { name: /Apply 2 merges/ });
     expect(apply).toBeDisabled();
@@ -98,20 +101,20 @@ describe('MergeReviewSheet', () => {
     let blob: Blob | undefined;
     URL.createObjectURL = vi.fn((b: Blob | MediaSource) => { blob = b as Blob; return 'blob:fixture'; });
     render(<MergeReviewSheet onClose={() => {}} />);
-    await screen.findByText(/1 log, 1 routine/);
+    await screen.findByText(/2 logs, 1 routine/);
 
     await user.click(screen.getByRole('button', { name: /Download backup/ }));
 
     const payload = JSON.parse(await blob!.text());
     expect(payload.workout_logs.map((l: { id: number }) => l.id)).toEqual([1, 2, 3]);
-    expect(payload.routines.map((r: { id: string }) => r.id)).toEqual(['r1']);
+    expect(payload.routines.map((r: { id: string }) => r.id)).toEqual(['r1', 'r2']);
     expect(payload.merges.map((m: { custom: { id: string } }) => m.custom.id)).toEqual(['10', '11']);
   });
 
   it('leaves out an unchecked proposal and needs a fresh backup when the selection changes', async () => {
     const user = userEvent.setup();
     render(<MergeReviewSheet onClose={() => {}} />);
-    await screen.findByText(/1 log, 1 routine/);
+    await screen.findByText(/2 logs, 1 routine/);
     await user.click(screen.getByRole('button', { name: /Download backup/ }));
     expect(screen.getByRole('button', { name: /Apply 2 merges/ })).toBeEnabled();
 
@@ -129,7 +132,7 @@ describe('MergeReviewSheet', () => {
     const user = userEvent.setup();
     mergeCustomExercise.mockResolvedValueOnce(REPORT as never).mockResolvedValueOnce(null);
     render(<MergeReviewSheet onClose={() => {}} />);
-    await screen.findByText(/1 log, 1 routine/);
+    await screen.findByText(/2 logs, 1 routine/);
     await user.click(screen.getByRole('button', { name: /Download backup/ }));
     await user.click(screen.getByRole('button', { name: /Apply 2 merges/ }));
 

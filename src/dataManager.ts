@@ -764,7 +764,7 @@ export interface ExerciseMerge {
     library_id: string;
     workout_log_ids: unknown[];
     routine_changes: { routine_id: Id; originals: unknown[] }[];
-    skipped: { workout_logs?: unknown[]; routines?: unknown[] };
+    skipped: { routines?: unknown[] };
     created_at: string;
     undone_at: string | null;
 }
@@ -773,7 +773,6 @@ export interface MergeReport {
     merge_id: number;
     repointed_logs: number;
     repointed_routines: number;
-    skipped_logs: unknown[];
     skipped_routines: unknown[];
     hidden: boolean;
 }

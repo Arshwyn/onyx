@@ -865,7 +865,7 @@ describe('getMergeSupport', () => {
 
 describe('merge calls', () => {
   it('calls the merge function with stringified ids and returns its report', async () => {
-    const report = { merge_id: 3, repointed_logs: 2, repointed_routines: 1, skipped_logs: [], skipped_routines: [], hidden: true };
+    const report = { merge_id: 3, repointed_logs: 2, repointed_routines: 1, skipped_routines: [], hidden: true };
     mockSupabase.rpc.mockResolvedValue({ data: report, error: null });
     expect(await mergeCustomExercise(12, 'ex_1')).toEqual(report);
     expect(mockSupabase.rpc).toHaveBeenCalledWith('merge_custom_exercise', { p_custom_id: '12', p_global_id: 'ex_1' });

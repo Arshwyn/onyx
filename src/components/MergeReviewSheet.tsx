@@ -30,8 +30,10 @@ const pairKey = (p: { custom: Exercise; target: Exercise }) => `${p.custom.id}->
 
 const describe = (p: MergePreview): string => {
   const parts = [`${p.logs} log${p.logs === 1 ? '' : 's'}`, `${p.routines} routine${p.routines === 1 ? '' : 's'}`];
-  const left = p.skippedLogs + p.skippedRoutines;
-  return left > 0 ? `${parts.join(', ')} move; ${left} stay (already on the library exercise)` : `${parts.join(', ')} move`;
+  const left = p.skippedRoutines;
+  return left > 0
+    ? `${parts.join(', ')} move; ${left} routine${left === 1 ? '' : 's'} stay${left === 1 ? 's' : ''} (already contain the library exercise)`
+    : `${parts.join(', ')} move`;
 };
 
 // Dry-run review of custom exercises that can be folded into the master list:
@@ -127,7 +129,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
       done++;
       moved += report.repointed_logs;
       movedRoutines += report.repointed_routines;
-      left += report.skipped_logs.length + report.skipped_routines.length;
+      left += report.skipped_routines.length;
     }
     invalidateExerciseCaches();
     setBusy(false);
@@ -135,7 +137,7 @@ export default function MergeReviewSheet({ onClose, onChanged }: { onClose: () =
     setManual([]);
     setResult(
       `Merged ${done} of ${selected.length}: ${moved} log${moved === 1 ? '' : 's'} and ${movedRoutines} routine${movedRoutines === 1 ? '' : 's'} moved` +
-        (left > 0 ? `, ${left} left in place` : '') + '.',
+        (left > 0 ? `, ${left} routine${left === 1 ? '' : 's'} left in place` : '') + '.',
     );
     await load();
     onChanged?.();

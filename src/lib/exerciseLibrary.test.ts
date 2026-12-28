@@ -174,12 +174,12 @@ describe('previewMerge', () => {
     { exercises: [] as never[] },
   ];
 
-  it('counts what moves and what stays, like the database function', () => {
-    expect(previewMerge('10', 'ex_1', logs, routines)).toEqual({ logs: 1, routines: 1, skippedLogs: 1, skippedRoutines: 1 });
+  it('moves every log, even on dates the library exercise is logged, and keeps routines that already hold it', () => {
+    expect(previewMerge('10', 'ex_1', logs, routines)).toEqual({ logs: 2, routines: 1, skippedRoutines: 1 });
   });
 
   it('is empty when the custom exercise has no history', () => {
-    expect(previewMerge('55', 'ex_1', logs, routines)).toEqual({ logs: 0, routines: 0, skippedLogs: 0, skippedRoutines: 0 });
+    expect(previewMerge('55', 'ex_1', logs, routines)).toEqual({ logs: 0, routines: 0, skippedRoutines: 0 });
   });
 });
 
