@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getExercises, getRoutines, saveRoutine, deleteRoutine, addExercise } from '../dataManager';
-import { searchExercises } from '../lib/exerciseLibrary';
+import LazyExercisePicker, { PickerField } from './LazyExercisePicker';
 import ConfirmModal from './ConfirmModal';
 import BottomSheet from './ui/BottomSheet';
 import MicroLabel from './ui/MicroLabel';
@@ -60,11 +60,8 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
   const [cardioInput, setCardioInput] = useState({ type: 'Run', duration: '', distance: '' });
   const [editingId, setEditingId] = useState<string | number | null>(null);
 
-  // SEARCH-OR-CREATE STATE for adding an exercise to the routine
-  const [exerciseQuery, setExerciseQuery] = useState('');
-  // Mechanic picked for a brand-new custom exercise, before it's created --
-  // null (unclassified) is a valid choice, same as leaving it unset.
-  const [newExerciseMechanic, setNewExerciseMechanic] = useState<Exercise['mechanic']>(null);
+  // Exercise picker (shared sheet): search, filter or create an exercise to add
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // User-configurable default rep range per mechanic (Settings > Default Rep
   // Ranges) -- read from localStorage same as every other onyx_* preference,
@@ -99,15 +96,6 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
     setModalConfig({ isOpen: true, title, message, onConfirm, isDestructive });
   };
 
-  const trimmedQuery = exerciseQuery.trim();
-  const exerciseOptions = trimmedQuery
-    ? searchExercises(
-        allExercises.filter(ex => !selectedExercises.some(item => String(item.id) === String(ex.id))),
-        trimmedQuery
-      )
-    : [];
-  const exactMatchExists = allExercises.some(ex => ex.name.toLowerCase() === trimmedQuery.toLowerCase());
-
   const toggleExercise = (ex: Exercise) => {
     if (isRestDay) return;
     const isSelected = selectedExercises.find(item => String(item.id) === String(ex.id));
@@ -132,19 +120,16 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
 
   const handleSelectExerciseOption = (ex: Exercise) => {
     toggleExercise(ex);
-    setExerciseQuery('');
-    setNewExerciseMechanic(null);
+    setPickerOpen(false);
   };
 
-  const handleCreateExerciseInline = async () => {
-    if (!trimmedQuery) return;
-    await addExercise(trimmedQuery, newExerciseMechanic);
+  const handleCreateExercise = async (name: string, mechanic: Exercise['mechanic']) => {
+    await addExercise(name, mechanic);
     const updated = await getExercises();
     setAllExercises(updated);
-    const created = updated.find(ex => ex.name.toLowerCase() === trimmedQuery.toLowerCase());
+    const created = updated.find(ex => ex.name.toLowerCase() === name.toLowerCase());
     if (created) toggleExercise(created);
-    setExerciseQuery('');
-    setNewExerciseMechanic(null);
+    setPickerOpen(false);
   };
 
   const updateTarget = (exId: string | number, field: keyof SelectedExercise, value: string) => {
@@ -207,8 +192,7 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
     setEditingId(routine.id);
     setSelectedDays(routine.days || []);
     setRoutineCardio(routine.cardio || []);
-    setExerciseQuery('');
-    setNewExerciseMechanic(null);
+    setPickerOpen(false);
 
     const looksLikeRestDay = (!routine.exercises || routine.exercises.length === 0) && (!routine.cardio || routine.cardio.length === 0);
     if (looksLikeRestDay && !opts.freshlyCreated) {
@@ -249,8 +233,7 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
     setRoutineCardio([]);
     setSelectedDays([]);
     setIsRestDay(false);
-    setExerciseQuery('');
-    setNewExerciseMechanic(null);
+    setPickerOpen(false);
   };
 
   const handleQuickAdd = async () => {
@@ -414,41 +397,15 @@ export default function RoutineManager({ onBack }: RoutineManagerProps) {
             </div>
 
             <MicroLabel muted className="block mb-1.5">Add Exercise</MicroLabel>
-            <input
-              type="text"
-              value={exerciseQuery}
-              // Also clears any picked mechanic -- it was for whatever name
-              // was in the box when it was picked, and shouldn't silently
-              // carry over to a different not-yet-created name typed next.
-              onChange={(e) => { setExerciseQuery(e.target.value); setNewExerciseMechanic(null); }}
-              placeholder="Search or create exercise..."
-              className="w-full bg-black border border-border-pill rounded-lg px-2.5 py-2 text-white text-[13px] outline-none focus:border-accent transition"
+            <PickerField onOpen={() => setPickerOpen(true)} label="Search or create exercise..." />
+            <LazyExercisePicker
+              isOpen={pickerOpen}
+              onClose={() => setPickerOpen(false)}
+              onSelect={handleSelectExerciseOption}
+              exercises={allExercises}
+              excludeIds={selectedExercises.map(item => item.id)}
+              onCreate={handleCreateExercise}
             />
-            {exerciseOptions.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {exerciseOptions.map(opt => (
-                  <button
-                    key={opt.id}
-                    onClick={() => handleSelectExerciseOption(opt)}
-                    className="bg-[#141416] border border-border-input text-text-secondary text-xs font-semibold px-3 py-1.5 rounded-pill whitespace-nowrap hover:text-white transition"
-                  >
-                    {opt.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {trimmedQuery && !exactMatchExists && (
-              <div className="mt-2">
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <MicroLabel muted>Type</MicroLabel>
-                  <Pill mono active={newExerciseMechanic === 'compound'} onClick={() => setNewExerciseMechanic(m => m === 'compound' ? null : 'compound')}>Compound</Pill>
-                  <Pill mono active={newExerciseMechanic === 'isolation'} onClick={() => setNewExerciseMechanic(m => m === 'isolation' ? null : 'isolation')}>Isolation</Pill>
-                </div>
-                <button onClick={handleCreateExerciseInline} className="w-full border border-dashed border-accent/40 text-accent-light text-[11px] font-bold py-2 rounded-lg hover:bg-accent/10 transition">
-                  + Create "{trimmedQuery}" as new exercise
-                </button>
-              </div>
-            )}
 
             {/* Planned Cardio */}
             <div className="mt-5 p-3.5 bg-accent/5 border border-accent/30 rounded-card">
