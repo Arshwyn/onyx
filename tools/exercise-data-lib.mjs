@@ -10,6 +10,7 @@ import {
   existsSync,
   mkdirSync,
   openSync,
+  readFileSync,
   readSync,
   readdirSync,
   renameSync,
@@ -304,11 +305,37 @@ export function verifyDir(dir, manifest, { quick = false } = {}) {
   return problems
 }
 
+// When each version stopped being the active one, so a prune can leave folders
+// alone while clients may still hold an index that names them. A dot file, so it
+// is never served.
+const RETIRED_FILE = '.retired.json'
+
+/** How long a version folder is kept after it stops being the active one. */
+export const PRUNE_DELAY_MS = 30 * 24 * 60 * 60 * 1000
+
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+function writeJson(outRoot, name, value) {
+  const tmp = join(outRoot, `.${name.replace(/^\./, '')}.tmp`)
+  writeFileSync(tmp, `${JSON.stringify(value)}\n`, { mode: 0o644 })
+  renameSync(tmp, join(outRoot, name))
+}
+
 /** Writes index.json through a temp file so it is never half written. */
-export function writeIndex(outRoot, index) {
-  const tmp = join(outRoot, '.index.json.tmp')
-  writeFileSync(tmp, `${JSON.stringify(index)}\n`, { mode: 0o644 })
-  renameSync(tmp, join(outRoot, 'index.json'))
+export function writeIndex(outRoot, index, { now = Date.now() } = {}) {
+  const previous = readJson(join(outRoot, 'index.json'))?.base
+  const retired = readJson(join(outRoot, RETIRED_FILE)) ?? {}
+  if (previous && previous !== index.base) retired[previous] = now
+  delete retired[index.base]
+  // Recorded first: a failure in between only keeps a folder longer.
+  writeJson(outRoot, RETIRED_FILE, retired)
+  writeJson(outRoot, 'index.json', index)
 }
 
 /**
@@ -335,17 +362,31 @@ export async function installArchive(readable, { manifest, outRoot }) {
   return final
 }
 
-/** Removes every version folder except `keep` and any left-over staging folders. */
-export function pruneOthers(outRoot, keep) {
+/**
+ * Removes left-over staging folders and the version folders that have been
+ * retired for at least PRUNE_DELAY_MS. `keep` and the version that was active
+ * just before it always stay.
+ */
+export function pruneOthers(outRoot, keep, { now = Date.now() } = {}) {
+  const retired = readJson(join(outRoot, RETIRED_FILE)) ?? {}
+  const previous = Object.keys(retired)
+    .filter((name) => name !== keep)
+    .sort((a, b) => retired[b] - retired[a])[0]
   const removed = []
   for (const name of readdirSync(outRoot)) {
     if (name === keep || name === 'index.json') continue
     const full = join(outRoot, name)
-    if (statSync(full).isDirectory() && (name.startsWith('.staging-') || /^[0-9a-f]{12}$/.test(name))) {
-      rmSync(full, { recursive: true, force: true })
-      removed.push(name)
-    }
+    if (!statSync(full).isDirectory()) continue
+    if (/^[0-9a-f]{12}$/.test(name)) {
+      // A folder with no record (installed by an older tool) starts its delay now.
+      retired[name] ??= now
+      if (name === previous || now - retired[name] < PRUNE_DELAY_MS) continue
+      delete retired[name]
+    } else if (!name.startsWith('.staging-') && !name.startsWith('.old-')) continue
+    rmSync(full, { recursive: true, force: true })
+    removed.push(name)
   }
+  writeJson(outRoot, RETIRED_FILE, retired)
   return removed
 }
 

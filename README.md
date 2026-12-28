@@ -345,13 +345,13 @@ If the volume is empty when the new image goes live nothing breaks: the probe ge
 - Every file is hashed (SHA-256) and compared to the committed `tools/exercise-data.manifest.json` (size and hash per file) as it streams past. A mismatch, a file not in the manifest, or a manifest file missing from the archive aborts the run.
 - Files go to a `.staging-<version>` folder inside the volume, are renamed to `<volume>/<first 12 characters of the commit>/` only after everything verified, and `index.json` is written last (through a temp file and rename). So a half-filled run never serves, and an earlier version stays active until the new one is complete. A failed run leaves no staged files behind; just re-run it. nginx never serves dot folders.
 - It is idempotent: if the folder for the pinned commit already verifies, it only rewrites `index.json`.
-- `--prune` deletes other version folders after a successful install. Without it old folders stay (for rollback); remove them when no longer needed.
+- `--prune` deletes old version folders after a successful install. A client may still hold the old `index.json` (it is served stale-while-revalidate, and viewed files are cached for up to 60 days), so prune keeps the version that was active just before the current one, and any version that stopped being active less than 30 days ago (recorded in the never-served `.retired.json`; a folder with no record starts its 30 days at the first prune). Without `--prune` all old folders stay.
 
 #### Update to a new library commit
 
 1. Change the pin in `tools/exercise-library.json`, rerun `node tools/generate-exercise-catalog.mjs /path/to/library-checkout` (see "Exercise catalog and name mapping") and update the commit in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 2. Rebuild the manifest: `node tools/fetch-exercise-data.mjs --write-manifest` (streams the pinned archive and hashes it, writes nothing but the manifest) and commit it. Review the diff: clip files that changed are expected, unrelated churn is not.
-3. Merge and build the new image, but run the fetch script with the new tools folder before deploying it. The new version lands in a new folder and `index.json` switches to it at the end; clients with the old index still find the old folder as long as it is kept, so prune only after a while.
+3. Merge and build the new image, but run the fetch script with the new tools folder before deploying it. The new version lands in a new folder and `index.json` switches to it at the end; clients with the old index still find the old folder as long as it is kept, and `--prune` leaves it alone for 30 days (see above).
 
 #### Rollback
 
