@@ -816,7 +816,7 @@ export default function DailyView({ refreshTrigger }: DailyViewProps) {
         )}
         {unplannedCardio.length > 0 && (
           <div className="space-y-2 mb-2">
-            <MicroLabel className="block mb-1">Additional Cardio</MicroLabel>
+            <MicroLabel className="block mb-2">Additional Cardio</MicroLabel>
             {unplannedCardio.map(cardio => (
               <div key={cardio.id} className="bg-surface-alt border border-border rounded-card px-3.5 py-2.5 flex justify-between items-center">
                 <div>
