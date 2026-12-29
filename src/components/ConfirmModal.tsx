@@ -20,7 +20,7 @@ export default function ConfirmModal({ isOpen, onClose, onConfirm, title, messag
     // open on top of it (e.g. "Missing Data" on save), and as the only OK/Cancel affordance
     // in that state, it must win the stacking order over the sheet's own backdrop. Still
     // below the toast/banner layer (z-[70]).
-    <div className="fixed inset-0 bg-bg/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4 animate-fade-in">
+    <div className="fixed inset-0 bg-bg/80 backdrop-blur-xs z-[60] flex items-center justify-center p-4 animate-fade-in">
       <div className="bg-surface-raised border border-border-subtle w-full max-w-xs rounded-card shadow-2xl overflow-hidden transform transition-all scale-100">
         
         <div className="p-6 text-center">
